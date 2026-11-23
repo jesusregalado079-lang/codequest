@@ -28,6 +28,11 @@ Kid-facing text must never say "easy", "guided", "hard" or "standard". Both boys
 
 ## What the app can already do
 Pick from these. Anything else goes in "New things the app needs" on the plan.
+- **Box multiplication line** (area model), one numbered line with scratch paper after the whole grid and total.
+  - `hints` shows the split tens and ones plus a short hint in each box.
+  - `parts` shows the split tens and ones without hints; `blank` lets the boy type all four parts.
+  - Five marked typed numbers, in order: top left, top right, bottom left, bottom right, total.
+  - The four typed parts in `blank` mode are side tens, side ones, top tens, top ones; they are not marked or required.
 - **Typed number** (whole numbers, decimals like 37.5, money like 2.70). Give the exact answer.
 - **Short answer and long answer**, checked by a parent. No answer needed, but give a parent note about what a good answer looks like.
 - **Multiple choice** (added Week 14). Two to five choices, lettered A, B, C. Give the exact question, the choices in the order to show them, the correct letter and a parent note. The kid taps one choice and is never told whether it is right; the parent sees the correct letter and the note. Vary where the correct letter lands, and avoid making the correct choice the longest one.

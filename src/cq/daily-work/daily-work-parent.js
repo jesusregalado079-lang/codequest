@@ -31,6 +31,7 @@ export function dayStatus(dayState, sheets) {
 }
 
 export function gradeSuggestion(item, value) {
+  if (item.kind === 'box') return Array.isArray(value) && Array.isArray(item.answer) && [0, 1, 2, 3, 4].every((index) => typeof value[index] === 'string' && value[index] !== '' && Number(value[index]) === item.answer[index]);
   if (item.kind === 'numeric') return Number(value) === Number(item.answer);
   if (item.kind === 'fill-blank') {
     return Array.isArray(value) && Array.isArray(item.answer) && value.length === item.answer.length
@@ -47,6 +48,17 @@ function answerText(item, value) {
   if (value === null || value === undefined) return 'Not answered';
   if (item.kind === 'coin-total' && item.targetCents !== null && item.targetCents !== undefined) return coinSummary(coinCounts(value));
   return displayValue(value);
+}
+
+function boxCheckHtml(item, value) {
+  const saved = Array.isArray(value) ? value : [];
+  const labels = ['Top left', 'Top right', 'Bottom left', 'Bottom right', 'Total'];
+  const rows = labels.map((label, index) => {
+    const typed = typeof saved[index] === 'string' && saved[index] !== '' ? saved[index] : '—';
+    return `<li><strong>${label}:</strong> ${esc(typed)} / ${esc(item.answer[index])} ${typed !== '—' && Number(typed) === item.answer[index] ? 'Right' : 'Wrong'}</li>`;
+  }).join('');
+  const parts = item.box.mode === 'blank' ? `<p>Parts (not marked): ${['Side tens', 'Side ones', 'Top tens', 'Top ones'].map((label, index) => `${label}: ${esc(saved[index + 5] || '—')}`).join(' · ')}</p>` : '';
+  return `<ul>${rows}</ul>${parts}`;
 }
 
 function choiceKey(sheetId, itemId) {
@@ -135,7 +147,8 @@ function checkedItemHtml(sheet, item, state) {
   const wrongChecked = state.status === 'wrong' || (state.status !== 'correct' && suggestion === false);
   const neutral = suggestion === null;
   return `<li class="cq-dw-check-item"><p class="cq-dw-check-prompt">${esc(item.prompt)}</p>
-    <p class="cq-dw-check-answer"><strong>Answer:</strong> ${esc(answerText(item, state.value))}</p>
+    ${item.kind === 'box' ? boxCheckHtml(item, state.value) : `<p class="cq-dw-check-answer"><strong>Answer:</strong> ${esc(answerText(item, state.value))}</p>`}
+    ${item.kind === 'box' && item.parentNote ? `<p class="cq-dw-check-note"><strong>For you:</strong> ${esc(item.parentNote)}</p>` : ''}
     ${neutral ? '<p class="cq-muted">No automatic suggestion — parent decides.</p>' : `<p class="cq-dw-suggestion">Suggested: ${suggestion ? 'Correct' : 'Incorrect'}</p>`}
     <div class="cq-dw-grade" role="group" aria-label="Grade this item"><button type="button" data-action="daily-parent-grade" data-choice="correct" data-grade-key="${esc(key)}" aria-pressed="${correctChecked}">Correct</button><button type="button" data-action="daily-parent-grade" data-choice="wrong" data-grade-key="${esc(key)}" aria-pressed="${wrongChecked}">Incorrect</button></div>
     ${state.checkedAt ? `<p class="cq-muted">Checked ${esc(new Date(state.checkedAt).toLocaleString())}</p>` : ''}</li>`;

@@ -897,7 +897,8 @@ function dayReadyForSubmit() {
 function onInput(event) {
   const input = event.target.closest('[data-action="daily-input"]');
   if (!input || !app.contains(input)) return;
-  const data = { week: input.dataset.week, day: input.dataset.day, sheet: input.dataset.sheet, item: input.dataset.item };
+  if (input.dataset.kind === 'box') input.value = input.value.replace(/\D/g, '').slice(0, 5);
+  const data = { week: input.dataset.week, day: input.dataset.day, sheet: input.dataset.sheet, item: input.dataset.item, index: input.dataset.index };
   persist((s) => applyDailyAction(s, 'daily-input', data, input.value, new Date().toISOString()));
   const submit = app.querySelector('[data-action="daily-submit"]');
   if (submit) submit.disabled = !dayReadyForSubmit();

@@ -71,6 +71,7 @@ function blankValues(item, value) {
 }
 
 function lockedRow(item, state) {
+  if (item.kind === 'box') return `<p class="cqd-item-prompt">${esc(item.prompt)}</p><div class="cqd-locked" aria-label="Locked, already correct"><span>${esc(displayValue(Array.isArray(state.value) ? state.value.slice(0, 5) : null))}</span></div>`;
   const text = item.kind === 'coin-total' && state.value && typeof state.value === 'object'
     ? `${coinTotal(coinCounts(state.value)) ? money(coinTotal(coinCounts(state.value))) : 'No coins yet'}`
     : (item.kind === 'multiple-choice' && choiceLabel(item, state.value)) || displayValue(state.value);
@@ -177,9 +178,23 @@ function blockBarItem(data, item, state, view) {
   </li>`;
 }
 
+function boxItem(week, dayKey, sheet, item, state) {
+  const data = dataAttrs(week, dayKey, sheet, item);
+  const saved = Array.isArray(state.value) ? state.value : [];
+  const parts = [item.box.a - item.box.a % 10, item.box.a % 10, item.box.b - item.box.b % 10, item.box.b % 10];
+  const partNames = ['Side tens', 'Side ones', 'Top tens', 'Top ones'];
+  const header = (index) => item.box.mode === 'blank'
+    ? `<input class="cqd-box-input cqd-box-part" type="text" inputmode="numeric" maxlength="5" aria-label="${partNames[index]}" value="${esc(saved[index + 5] || '')}" data-action="daily-input" data-kind="box" data-index="${index + 5}" ${data}>`
+    : `<span>${parts[index]}</span>`;
+  const names = ['Top left', 'Top right', 'Bottom left', 'Bottom right'];
+  const cell = (index) => `<div class="cqd-box-cell cqd-box-cell-${index}"><input class="cqd-box-input" type="text" inputmode="numeric" maxlength="5" aria-label="${names[index]} box" value="${esc(saved[index] || '')}" data-action="daily-input" data-kind="box" data-index="${index}" ${data}>${item.box.mode === 'hints' ? `<small>${esc(item.box.hints[index])}</small>` : ''}</div>`;
+  return `<li class="cqd-item cqd-item-box"><p class="cqd-item-prompt">${esc(item.prompt)}</p><div class="cqd-box-grid" aria-label="Multiplication box"><div class="cqd-box-header cqd-box-corner" aria-hidden="true">×</div><div class="cqd-box-header">${header(2)}</div><div class="cqd-box-header">${header(3)}</div><div class="cqd-box-header">${header(0)}</div>${cell(0)}${cell(1)}<div class="cqd-box-header">${header(1)}</div>${cell(2)}${cell(3)}</div><label class="cqd-field cqd-box-total"><span>Add the four boxes:</span><input class="cqd-box-input" type="text" inputmode="numeric" maxlength="5" aria-label="Add the four boxes" value="${esc(saved[4] || '')}" data-action="daily-input" data-kind="box" data-index="4" ${data}></label></li>`;
+}
+
 function renderItem(week, dayKey, sheet, item, state, locked, fillOf, revealOf) {
   const data = dataAttrs(week, dayKey, sheet, item);
   if (locked) return `<li class="cqd-item cqd-item-locked">${lockedRow(item, state)}</li>`;
+  if (item.kind === 'box') return boxItem(week, dayKey, sheet, item, state);
   if (item.kind === 'coin-total') return coinItem(week, dayKey, sheet, item, state);
   if (item.kind === 'fill-blank') {
     const blanks = blankValues(item, state.value);

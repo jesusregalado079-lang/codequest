@@ -119,7 +119,10 @@ export function itemWithSheet(sheet) {
 export function ready(dayState, sheets) {
   // Coin items count toward "ready" too: tapping at least one coin sets a non-null value (see
   // updateDailyWork's daily-coin-* handling), same signal as any other item kind.
-  return allItems(sheets).every((item) => storedItem(dayState, item.sheetId, item.id).value !== null);
+  return allItems(sheets).every((item) => {
+    const value = storedItem(dayState, item.sheetId, item.id).value;
+    return item.kind === 'box' ? Array.isArray(value) && [0, 1, 2, 3, 4].every((index) => typeof value[index] === 'string' && value[index] !== '') : value !== null;
+  });
 }
 
 export function displayValue(value) {
@@ -158,6 +161,7 @@ function itemData(week, dayKey, sheet, item) {
 }
 
 function lockedItem(item, state) {
+  if (item.kind === 'box') return `<div class="cq-dw-locked"><span>${esc(displayValue(Array.isArray(state.value) ? state.value.slice(0, 5) : null))}</span></div>`;
   const text = item.kind === 'coin-total' && state.value && typeof state.value === 'object'
     ? coinSummary(coinCounts(state.value))
     : (item.kind === 'multiple-choice' && choiceLabel(item, state.value)) || displayValue(state.value);
@@ -216,6 +220,11 @@ function coinItem(week, dayKey, sheet, item, state) {
 function renderItem(week, dayKey, sheet, item, state, locked) {
   const data = itemData(week, dayKey, sheet, item);
   if (locked) return `<li class="cq-dw-item cq-dw-item-locked"><p>${esc(item.prompt)}</p>${lockedItem(item, state)}</li>`;
+  if (item.kind === 'box') {
+    const values = Array.isArray(state.value) ? state.value : [];
+    const labels = ['Top left', 'Top right', 'Bottom left', 'Bottom right', 'Total'];
+    return `<li class="cq-dw-item"><p>${esc(item.prompt)}</p>${labels.map((label, index) => `<label><span>${label}</span><input class="cq-dw-input" type="text" inputmode="numeric" maxlength="5" value="${esc(values[index] || '')}" data-action="daily-input" data-kind="box" data-index="${index}" ${data}></label>`).join('')}</li>`;
+  }
   if (item.kind === 'coin-total') return coinItem(week, dayKey, sheet, item, state);
   if (item.kind === 'fill-blank') {
     const blanks = blankValues(item, state.value);
@@ -297,6 +306,15 @@ function setItem(cq, data, value) {
 }
 
 export function updateDailyWork(cq, action, data, value, nowIso) {
+  if (action === 'daily-input' && data.kind === 'box') {
+    const index = Number(data.index);
+    if (!Number.isInteger(index) || index < 0 || index > 8) return cq;
+    const current = storedItem(storedDay(cq, data.week, data.day), data.sheet, data.item).value;
+    const length = index >= 5 || (Array.isArray(current) && current.length > 5) ? 9 : 5;
+    const values = Array.from({ length }, (_, position) => Array.isArray(current) && typeof current[position] === 'string' ? current[position] : '');
+    values[index] = String(value).replace(/\D/g, '').slice(0, 5);
+    return setItem(cq, data, values);
+  }
   if (action === 'daily-input') return setItem(cq, data, valueForInput(data.kind, value));
   // daily-percent-set: the dedicated iPad page's 100-square percent grid — same "store a plain
   // number" write as daily-scale, just a different picker UI over the same numeric item shape.

@@ -22,6 +22,7 @@ export function createParentState() {
 }
 
 export function gradeSuggestion(item, value) {
+  if (item.kind === 'box') return Array.isArray(value) && Array.isArray(item.answer) && [0, 1, 2, 3, 4].every((index) => typeof value[index] === 'string' && value[index] !== '' && Number(value[index]) === item.answer[index]);
   if (item.kind === 'numeric') return Number(value) === Number(item.answer);
   if (item.kind === 'multiple-choice') return value === item.answer;
   if (item.kind === 'fill-blank') {
@@ -170,6 +171,18 @@ function correctChoiceLine(item) {
   return label ? `<p class="cqd-check-correct"><strong>Correct choice:</strong> ${esc(label)}</p>` : '';
 }
 
+function boxCheckHtml(item, value) {
+  const saved = Array.isArray(value) ? value : [];
+  const labels = ['Top left', 'Top right', 'Bottom left', 'Bottom right', 'Total'];
+  const rows = labels.map((label, index) => {
+    const typed = typeof saved[index] === 'string' && saved[index] !== '' ? saved[index] : '—';
+    const right = typed !== '—' && Number(typed) === item.answer[index];
+    return `<li><strong>${label}:</strong> ${esc(typed)} / ${esc(item.answer[index])} <span>${right ? 'Right' : 'Wrong'}</span></li>`;
+  }).join('');
+  const parts = item.box.mode === 'blank' ? `<p class="cqd-check-answer">Parts (not marked): ${['Side tens', 'Side ones', 'Top tens', 'Top ones'].map((label, index) => `${label}: ${esc(saved[index + 5] || '—')}`).join(' · ')}</p>` : '';
+  return `<ul class="cqd-box-check">${rows}</ul>${parts}`;
+}
+
 function checkedItemHtml(sheet, item, state) {
   const suggestion = gradeSuggestion(item, state.value);
   const key = choiceKey(sheet.id, item.id);
@@ -181,7 +194,7 @@ function checkedItemHtml(sheet, item, state) {
   const correctChecked = state.status === 'correct' || (state.status !== 'wrong' && (suggestion === true || (neutral && answered)));
   const wrongChecked = state.status === 'wrong' || (state.status !== 'correct' && suggestion === false);
   return `<li class="cqd-check-item"><p class="cqd-check-prompt">${esc(item.prompt)}</p>
-    <p class="cqd-check-answer"><strong>Answer:</strong> ${esc(answerText(item, state.value))}</p>
+    ${item.kind === 'box' ? boxCheckHtml(item, state.value) : `<p class="cqd-check-answer"><strong>Answer:</strong> ${esc(answerText(item, state.value))}</p>`}
     ${correctChoiceLine(item)}${titheLine(item, state.value)}${item.parentNote ? `<p class="cqd-check-note"><strong>For you:</strong> ${esc(item.parentNote)}</p>` : ''}
     ${neutral ? `<p class="cqd-muted">${answered ? 'No right answer to check here. It starts on Correct; tap Incorrect to send it back.' : 'No automatic suggestion — you decide.'}</p>` : `<p class="cqd-suggestion">Suggested: ${suggestion ? 'Correct' : 'Incorrect'}</p>`}
     <div class="cqd-grade" role="group" aria-label="Grade this item">

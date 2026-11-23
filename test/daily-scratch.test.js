@@ -23,10 +23,10 @@ pixels[7] = 1;
 assert.equal(hasVisibleInk(fakeCanvas), true);
 const render = (week, day, sheet, scratchOf) => renderSheetArticle(week, day, sheet, blank, false, () => 0, () => false, scratchOf);
 const expected = {
-  guided: { 18: { math: ['1', '2', '3', '4'], 'word-problems': ['1', '2', '3', '4', '5'] }, 19: { math: ['1', '2', '3', '4', '5', '6', '7', '8'], 'word-problems': ['1', '2', '3', '4', '5'] } },
-  standard: { 18: { math: ['1', '2', '3', '4'], 'word-problems': ['1', '2', '3'] }, 19: { math: ['1', '2', '3'], 'word-problems': ['1', '2', '3'] } },
+  guided: { 18: { math: ['1', '2', '3', '4'], 'word-problems': ['1', '2', '3', '4', '5'] }, 19: { math: ['1', '2', '3', '4', '5', '6', '7', '8'], 'word-problems': ['1', '2', '3', '4', '5'] }, 20: { math: ['1', '2', '3', '4', '5'], 'word-problems': ['1', '2', '3', '4', '5'] } },
+  standard: { 18: { math: ['1', '2', '3', '4'], 'word-problems': ['1', '2', '3'] }, 19: { math: ['1', '2', '3'], 'word-problems': ['1', '2', '3'] }, 20: { math: ['1', '2', '3'], 'word-problems': ['1', '2', '3'] } },
 };
-for (const track of ['guided', 'standard']) for (const number of [18, 19]) {
+for (const track of ['guided', 'standard']) for (const number of [18, 19, 20]) {
   const week = DAILY_WORK[track].weeks[`week-${number}`];
   for (const sheet of week.days.monday.sheets) {
     const groups = scratchProblemGroups(sheet);

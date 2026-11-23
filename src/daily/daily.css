@@ -1699,3 +1699,17 @@ button.pd-stack:active { transform: translateY(2px); box-shadow: 0 1px 0 #dfe3dc
 .cqd-chore-parent-money-details p { overflow-wrap:anywhere; }
 @media (max-width:700px) { .cqd-money-week { grid-template-columns:1fr; }.cqd-money-week-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:440px) { .cqd-money-paper { padding:12px; }.cqd-money-jars > div { padding:5px 2px; font-size:.73rem; }.cqd-money-jars small { font-size:.59rem; }.cqd-money-goal-fields, .cqd-money-review-grid, .cqd-money-month-goal, .cqd-chore-parent-money-details { grid-template-columns:1fr; }.cqd-money-goal-fields > :first-child { grid-column:auto; }.cqd-money-totals { grid-template-columns:repeat(2,minmax(0,1fr)); }.cqd-money-totals > * { padding:8px; } }
+.cqd-box-grid { display: grid; grid-template-columns: minmax(50px, 0.7fr) repeat(2, minmax(0, 1fr)); gap: 6px; max-width: 520px; margin-top: 12px; margin-bottom: 12px; }
+.cqd-box-header, .cqd-box-cell { min-width: 0; padding: 6px; border-radius: 8px; text-align: center; }
+.cqd-box-header { display: flex; align-items: center; justify-content: center; min-height: 48px; background: #e7edf4; color: #152b43; font-weight: 800; }
+.cqd-box-corner { font-size: 24px; }
+.cqd-box-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 64px; color: #152b43; }
+.cqd-box-cell-0 { background: #f9e7d5; }
+.cqd-box-cell-1 { background: #e0f0e5; }
+.cqd-box-cell-2 { background: #e3ebfa; }
+.cqd-box-cell-3 { background: #f2e4f2; }
+.cqd-box-input { box-sizing: border-box; display: block; width: 100%; min-width: 0; height: 46px; padding: 4px 5px; border: 2px solid #55708b; border-radius: 6px; background: #fff; color: #152b43; font-size: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.cqd-box-cell small { font-size: 13px; line-height: 1.3; color: #152b43; }
+.cqd-box-total { max-width: 520px; }
+.cqd-box-total .cqd-box-input { max-width: 180px; }
+@media (max-width: 420px) { .cqd-box-grid { gap: 4px; } .cqd-box-header, .cqd-box-cell { padding: 4px; } .cqd-box-input { font-size: 16px; padding: 2px; } }

@@ -27,6 +27,14 @@ export const Week = (id, label, weekItems, days, assignedWeekOf = null) => ({ id
 const coins = ['penny', 'nickel', 'dime', 'quarter'];
 const coinsWithBill = [...coins, 'dollar-bill'];
 const numeric = (id, prompt, answer) => Item(id, 'numeric', prompt, { answer });
+export const box = (id, prompt, a, b, mode, parentNote, hints) => {
+  if (![a, b].every((n) => Number.isInteger(n) && n >= 10 && n <= 99)) throw new Error('Box factors must be two-digit integers');
+  if (!['hints', 'parts', 'blank'].includes(mode)) throw new Error('Invalid box mode');
+  if (mode === 'hints' ? !Array.isArray(hints) || hints.length !== 4 || !hints.every((hint) => typeof hint === 'string') : hints != null) throw new Error('Invalid box hints');
+  const aT = a - a % 10; const aO = a % 10;
+  const bT = b - b % 10; const bO = b % 10;
+  return Item(id, 'box', prompt, { box: { a, b, mode, hints: hints || null }, answer: [aT * bT, aT * bO, aO * bT, aO * bO, a * b], parentNote });
+};
 // Same numeric item, plus a `unit` the dedicated iPad page's percent-shading grid checks for
 // (src/daily/sheet-view.js) — purely additive, the hub's plain-numeric renderer never looks at it.
 const percent = (id, prompt, answer) => Item(id, 'numeric', prompt, { answer, unit: 'percent' });
@@ -1915,9 +1923,237 @@ const guided19 = Week("week-19", "Week 19", [verse19()], {
 
 }, "2026-11-16");
 
+// Week 20 (Monday 2026-11-23). Math and Word Problems follow the local Week 20 plan; Bible wording follows bible20.md.
+
+const bible20Monday = () => bibleChoice("Genesis 41:1-57", [
+  choice("q1", "Pharaoh had two dreams no one could explain. Who finally remembered Joseph and told Pharaoh about him?", ["The chief cupbearer", "The chief baker of Pharaoh", "Potiphar, Joseph's master"], "A", "Genesis 41:9-13. The chief cupbearer is the man whose dream Joseph explained in prison. He remembered Joseph two years later. The baker did not remember Joseph, and Potiphar was Joseph's old master."),
+  choice("q2", "Joseph told Pharaoh what the dreams meant. What was coming to Egypt?", ["A war with a nearby kingdom", "Seven years of plenty, then seven years of famine", "Seven years of famine, then seven years of plenty"], "B", "Genesis 41:25-32. The seven fat cows and seven full heads of grain are seven years of plenty. The seven thin cows and seven thin heads are seven years of famine. Joseph said the dream came twice because God had firmly decided it (41:32). Joseph also said the answer comes from God (41:16)."),
+  choice("q3", "What did Pharaoh do for Joseph?", ["Sent him home to his father Jacob with many gifts", "Kept him in prison until the famine in Egypt was finally over", "Put him in charge of all Egypt, second only to Pharaoh"], "C", "Genesis 41:37-44. Pharaoh put Joseph over his palace and all of Egypt. Only the throne stayed greater (41:40). Joseph was 30 years old (41:46). Pharaoh gave him a ring, fine clothes, a gold chain and a chariot (41:42-43)."),
+]);
+
+const bible20Tuesday = () => bibleChoice("Genesis 42:1-38", [
+  choice("q1", "Why did Jacob send ten of his sons to Egypt?", ["To buy grain, because there was a famine", "To visit some old friends who lived in Egypt", "To find new land for their sheep and cows"], "A", "Genesis 42:1-3. There was a famine, and Jacob heard there was grain in Egypt. He kept Benjamin at home (42:4)."),
+  choice("q2", "Joseph kept one brother tied up in Egypt until the others came back with Benjamin. Which brother?", ["Reuben", "Judah", "Simeon"], "C", "Genesis 42:19-24. Joseph had Simeon tied up in front of them and kept him in Egypt. The brothers did not know who Joseph was (42:8). They said this trouble was because of what they did to Joseph (42:21-22), which is useful for Sunday."),
+  choice("q3", "On the way home, what did the brothers find in their sacks?", ["A secret letter from their brother Joseph", "Their silver, put back in the sacks", "Extra grain as a gift from Pharaoh"], "B", "Genesis 42:25-28, 35. Joseph had their silver put back in each sack. One brother found his at the place they stopped, and the rest found theirs at home. They were afraid, and Jacob grieved and refused to send Benjamin (42:36-38)."),
+]);
+
+const bible20Thursday = () => bibleChoice("Genesis 44:1-34", [
+  choice("q1", "Joseph's steward hid something in Benjamin's sack. What was it?", ["A secret letter to Jacob", "A heavy bag of gold coins", "Joseph's silver cup"], "C", "Genesis 44:1-2, 12. Joseph had his silver cup put in the top of Benjamin's sack, along with his grain money. If a boy asks about 44:5 and 44:15, which say Joseph uses the cup to learn things: Joseph was acting a part to test his brothers, and the Bible says it is God who shows Joseph things (see 41:16 and 41:25)."),
+  choice("q2", "When the cup was found, what did Joseph say would happen to Benjamin?", ["He must stay as Joseph's slave", "He would pay a big fine", "He would go to prison for ten years"], "A", "Genesis 44:17. Joseph said only the one who had the cup would become his slave, and the rest could go home in peace."),
+  choice("q3", "Judah begged Joseph to let Benjamin go home. What did Judah offer?", ["All the silver and gold that he owns", "To stay as Joseph's slave instead of Benjamin", "To bring Joseph a lot more grain from the land of Canaan"], "B", "Genesis 44:33. Judah said their father would die of grief if Benjamin did not come home (44:30-31), and offered to stay as Joseph's slave in his place. This is the change in Judah, since he was the one who suggested selling Joseph in Genesis 37:26-27. The chapter ends with no answer from Joseph. The answer comes on Friday."),
+]);
+
+const bible20Wednesday = (guided) => bibleReading("Genesis 43:1-34", guided ? "Jacob did not want to send Benjamin to Egypt. What made him finally say yes, and what did Joseph do when he saw Benjamin? Write 1 or 2 sentences." : "Jacob did not want to send Benjamin to Egypt. What made him finally say yes, and what did Joseph do when he saw Benjamin? Write 2 sentences.", "A good answer says the famine was getting worse and the family needed food (Genesis 43:1-2, 10), and Judah promised to take full responsibility for Benjamin (43:8-9), so Jacob agreed (43:11-14). When Joseph saw Benjamin he was deeply moved, went to another room and wept (43:29-30). One reason Jacob said yes plus Joseph's reaction is enough. If the boys ask: Judah is the brother who suggested selling Joseph in Genesis 37:26-27, and here he offers himself for Benjamin. Joseph still did not tell them who he was (43:31-34).");
+
+const bible20Friday = (guided) => bibleReading("Genesis 45:1-28", guided ? "After Joseph told his brothers who he was, what did he say about why everything had happened? And what did Jacob say when he heard Joseph was alive? Write 1 or 2 sentences." : "After Joseph told his brothers who he was, what did he say about why everything had happened? And what did Jacob say when he heard Joseph was alive? Write 2 sentences.", "A good answer says Joseph told his brothers not to be upset or angry with themselves, because God sent him ahead of them to save lives during the famine (Genesis 45:5-8). Jacob at first could not believe it, and then said his son Joseph was still alive and he would go to see him before he died (45:26-28). One thing Joseph said plus what Jacob said is enough. If the boys ask: \"God sent me\" means God used even what the brothers did to bring good. Genesis 50:20 says this again next week.");
+
+const standard20 = Week("week-20", "Week 20", [Sheet("memory-verse", "memory-verse", "Memory Verse", null, null, [
+  Item("verse", "fill-blank", "Always be ___. Never stop ___. Be ___ in all ___, for this is God's ___ for you who belong to Christ Jesus.", { wordBank: ["joyful", "praying", "thankful", "circumstances", "will"], answer: ["joyful", "praying", "thankful", "circumstances", "will"] }),
+], { citation: "1 Thessalonians 5:16-18 (NLT)" })], {
+  monday: Day([
+    Sheet("read-first-sales-tax", "math", "Read First: Sales Tax",
+      "Before you do any math, read the question twice and ask: 'What is the question asking for?' Sometimes it asks for the tax, and sometimes it asks for the total price. Those are different numbers, so check which one it wants first. Then ask 'up or down?' Tax makes the price go UP. There are two routes, and they check each other. Route 1: find the tax (write the percent as a decimal and multiply by the price), then add the tax to the price. Route 2: do it in one step. The price plus 8% is 100% + 8% = 108%, which is 1.08, so multiply the price by 1.08. At the end, check that your answer makes sense: with tax, the total is more than the price.",
+      "A $40 backpack has 9% tax. How much is the total? What is the question asking for? The total price (the price and the tax together). Up or down? Tax, so UP. Route 1: tax = 0.09 × 40. Ignore the decimal point: 9 × 40 = 360. 2 decimal places: 3.60. The tax is $3.6. Total: 40 + 3.6 = 43.6. Route 2: 1.09 × 40. Ignore the decimal point: 109 × 40 = 4360. 2 decimal places: 43.60. Both routes give $43.6. Check: more than 40, and only a little more.\n\nA $60 sweatshirt has 5% tax. If the question asks 'How much is the tax?', it is asking for the tax only: 0.05 × 60. Ignore the decimal point: 5 × 60 = 300. 2 decimal places: 3.00. The answer is $3, and you stop there. If the question asks 'What is the total?', it is asking for the price and the tax together: 60 + 3 = 63. The answer is $63. Same sweatshirt, two different questions, two different answers. Check: the tax is small, and the total is more than 60.", [
+      choice("1a", "A $75 jacket has 8% tax. What is the total, in dollars?\nWhat is the question asking for?", ["the tax", "the total price", "the original price"], "B", "The question asks for the TOTAL, so a plain tax answer would be wrong."),
+      pick14("1b", "Up or down? (Clue word: tax)", ["up", "down"], "up", "Tax means up."),
+      money("1c", "A $75 jacket has 8% tax. Route 1: How much is the tax, in dollars?", 6, "0.08 × 75: 8 × 75 = 600; 2 places = 6.00. Accept 6, 6.0 or 6.00."),
+      money("1d", "Route 1: What is the total, in dollars?", 81, "75 + 6 = 81. Accept 81, 81.0 or 81.00."),
+      money("1e", "Route 2: What is 1.08 × 75?", 81, "108 × 75 = 8100; 2 places = 81.00. It must match 1d. Accept 81, 81.0 or 81.00."),
+      choice("2a", "A $48 game has 7% tax. What is the total, in dollars?\nWhat is the question asking for?", ["the original price", "the tax", "the total price"], "C", "The question asks for the TOTAL."),
+      pick14("2b", "Up or down? (Clue word: tax)", ["up", "down"], "up", "Tax means up."),
+      money("2c", "A $48 game has 7% tax. What is the total, in dollars?", 51.36, "1.07 × 48: 107 × 48 = 5136; 2 places = 51.36. Or 48 + 3.36."),
+      choice("3a", "A $85 pair of sneakers has 6% tax. How much is the tax, in dollars?\nWhat is the question asking for?", ["the tax", "the total price", "the original price"], "A", "The question asks for the TAX only. The total would be 90.10, which is the wrong answer here."),
+      pick14("3b", "Up or down? (Clue word: tax)", ["up", "down"], "up", "Tax means up (even though the question only asks for the tax)."),
+      money("3c", "A $85 pair of sneakers has 6% tax. How much is the tax, in dollars?", 5.1, "0.06 × 85: 6 × 85 = 510; 2 places = 5.10. Accept 5.1 or 5.10. If he types 90.1 he answered the total."),
+    ]),
+    Sheet("clue-words-and-what-is-asked", "word-problems", "Clue Words and What Is Asked",
+      "Read each story twice. The words tax, tip and fee mean the price goes UP. The words off, sale, discount and coupon mean it goes DOWN. Then find the question at the end and ask what it wants: the tip, the total, how much you pay, or how much you save. Circle that, then solve. For up, multiply by 1 plus the percent (8% tax is 1.08). For down, multiply by 1 minus the percent (30% off is 0.70).",
+      "A $40 lunch has a 20% tip. How much is the tip? What is the question asking for? The tip only. Clue word: tip. 0.20 × 40. Ignore the decimal point: 20 × 40 = 800. 2 decimal places: 8.00. Answer: $8. (If it had asked for the total with the tip, it would be 40 + 8 = $48.)", [
+      choice("1a", "A $56 dinner has a 15% tip added. How much is the tip, in dollars?\nWhat is the question asking for?", ["the tip", "the total with the tip", "the price of the dinner"], "A", "Asks for the TIP only. The total would be 64.40."),
+      money("1b", "A $56 dinner has a 15% tip added. How much is the tip, in dollars?", 8.4, "0.15 × 56: 15 × 56 = 840; 2 places = 8.40. Accept 8.4 or 8.40."),
+      choice("2a", "An $85 coat is on sale for 30% off. How much do you pay, in dollars?\nWhat is the question asking for?", ["how much you save", "how much you pay", "the original price"], "B", "Asks what you PAY. Saving would be 25.50."),
+      money("2b", "An $85 coat is on sale for 30% off. How much do you pay, in dollars?", 59.5, "Off means down. You pay 70%: 0.70 × 85: 70 × 85 = 5950; 2 places = 59.50. Accept 59.5 or 59.50."),
+      choice("3a", "A $55 game has 9% tax. What is the total, in dollars?\nWhat is the question asking for?", ["the tax", "the original price", "the total price"], "C", "Asks for the TOTAL."),
+      money("3b", "A $55 game has 9% tax. What is the total, in dollars?", 59.95, "1.09 × 55: 109 × 55 = 5995; 2 places = 59.95."),
+    ]),
+    bible20Monday(),
+  ]),
+  tuesday: Day([
+    Sheet("read-first-percent-off", "math", "Read First: Percent Off",
+      "Read the question twice and ask: 'What is the question asking for?' With a discount it might ask how much you SAVE (the discount itself), or how much you PAY (what is left). Those are different numbers. Then ask 'up or down?' Off, sale, discount and coupon make the price go DOWN, so you pay less than the price. There are two routes, and they check each other. Route 1: find the discount (write the percent as a decimal and multiply by the price), then subtract it from the price. Route 2: do it in one step. If 20% comes off, you pay the other 100% − 20% = 80%, which is 0.80, so multiply the price by 0.80. At the end, check your answer: what you pay is less than the price.",
+      "A $70 pair of boots is 15% off. How much do you pay? What is the question asking for? What you pay (the sale price). Up or down? Off, so DOWN. Route 1: discount = 0.15 × 70. Ignore the decimal point: 15 × 70 = 1050. 2 decimal places: 10.50. You save $10.5. You pay 70 − 10.5 = 59.5. Route 2: you pay 100% − 15% = 85%, which is 0.85. 0.85 × 70: 85 × 70 = 5950; 2 decimal places: 59.50. Both routes give $59.5. Check: less than 70.\n\nA $90 game is 20% off. If the question asks 'How much do you save?', it wants the discount itself: 0.20 × 90. Ignore the decimal point: 20 × 90 = 1800. 2 decimal places: 18.00. The answer is $18, and you stop there. If it asks 'How much do you pay?', it wants what is left: 90 − 18 = 72, or 0.80 × 90: 80 × 90 = 7200; 2 decimal places: 72.00. The answer is $72. Same game, two different questions, two different answers. Check: you pay less than 90.", [
+      choice("1a", "A $60 tablet case is 20% off. How much do you pay, in dollars?\nWhat is the question asking for?", ["how much you save", "how much you pay", "the original price"], "B", "Asks what you PAY, not what you save."),
+      pick14("1b", "Up or down? (Clue word: off)", ["up", "down"], "down", "Off means down."),
+      money("1c", "A $60 tablet case is 20% off. Route 1: How much do you save, in dollars?", 12, "0.20 × 60: 20 × 60 = 1200; 2 places = 12.00. Accept 12, 12.0 or 12.00."),
+      money("1d", "Route 1: How much do you pay, in dollars?", 48, "60 − 12 = 48. Accept 48, 48.0 or 48.00."),
+      money("1e", "Route 2: What is 0.80 × 60?", 48, "You pay 100% − 20% = 80%. 80 × 60 = 4800; 2 places = 48.00. It must match 1d. Accept 48, 48.0 or 48.00."),
+      choice("2a", "A $40 hat is on sale for 35% off. How much do you pay, in dollars?\nWhat is the question asking for?", ["the original price", "how much you save", "how much you pay"], "C", "Asks what you PAY. Saving would be 14."),
+      pick14("2b", "Up or down? (Clue word: sale)", ["up", "down"], "down", "Sale means down."),
+      money("2c", "A $40 hat is on sale for 35% off. How much do you pay, in dollars?", 26, "You pay 65%: 0.65 × 40: 65 × 40 = 2600; 2 places = 26.00. Or 40 − 14. Accept 26, 26.0 or 26.00."),
+      choice("3a", "A $90 pair of shoes has a coupon for 45% off. How much do you save, in dollars?\nWhat is the question asking for?", ["how much you pay", "how much you save", "the original price"], "B", "Asks how much you SAVE. Paying would be 49.50."),
+      pick14("3b", "Up or down? (Clue word: coupon)", ["up", "down"], "down", "Coupon means down."),
+      money("3c", "A $90 pair of shoes has a coupon for 45% off. How much do you save, in dollars?", 40.5, "0.45 × 90: 45 × 90 = 4050; 2 places = 40.50. Accept 40.5 or 40.50. If he types 49.5 he answered what you pay."),
+    ]),
+    codeQuest13(),
+    bible20Tuesday(),
+  ]),
+  wednesday: Day([
+    codeQuest13(),
+    bible20Wednesday(false),
+  ]),
+  thursday: Day([
+    Sheet("read-decide-up-or-down-then-solve", "math", "Read, Decide Up or Down, Then Solve",
+      "Today tax, tip and discounts are mixed. For every problem, do the same three things in the same order. First read and ask 'What is the question asking for?' Then ask 'up or down?': tax, tip and fee mean UP, and off, sale, discount and coupon mean DOWN. Then solve it with either route, and check that your answer makes sense. The routes are not written out today, so use them yourself.",
+      "An $80 pair of jeans has 6% tax. What is the total? What is the question asking for? The total price. Up or down? Tax, so UP. 1.06 × 80. Ignore the decimal point: 106 × 80 = 8480. 2 decimal places: 84.80. Answer: $84.80. Check: more than 80, and only a little more.\n\nA $100 jacket is 25% off. If the question asks 'How much do you pay?', it wants what is left: you pay 100% − 25% = 75%, so 0.75 × 100 = 75. The answer is $75. If it asks 'How much do you save?', it wants the discount: 0.25 × 100 = 25. The answer is $25. Check: you pay less than 100.", [
+      choice("1a", "A $120 game console has 9% tax. What is the total, in dollars?\nWhat is the question asking for?", ["the tax", "the total price", "the original price"], "B", "Asks for the TOTAL."),
+      pick14("1b", "Up or down? (Clue word: tax)", ["up", "down"], "up", "Tax means up."),
+      money("1c", "A $120 game console has 9% tax. What is the total, in dollars?", 130.8, "1.09 × 120: 109 × 120 = 13080; 2 places = 130.80. Accept 130.8 or 130.80."),
+      choice("2a", "A $140 scooter is 15% off. How much do you pay, in dollars?\nWhat is the question asking for?", ["how much you pay", "how much you save", "the original price"], "A", "Asks what you PAY. Saving would be 21."),
+      pick14("2b", "Up or down? (Clue word: off)", ["up", "down"], "down", "Off means down."),
+      money("2c", "A $140 scooter is 15% off. How much do you pay, in dollars?", 119, "You pay 85%: 0.85 × 140: 85 × 140 = 11900; 2 places = 119.00. Accept 119, 119.0 or 119.00."),
+      choice("3a", "A $60 dinner has an 18% tip. How much is the tip, in dollars?\nWhat is the question asking for?", ["the total with the tip", "the tip", "the price of the dinner"], "B", "Asks for the TIP only. The total would be 70.80."),
+      pick14("3b", "Up or down? (Clue word: tip)", ["up", "down"], "up", "Tip means up (even though the question only asks for the tip)."),
+      money("3c", "A $60 dinner has an 18% tip. How much is the tip, in dollars?", 10.8, "0.18 × 60: 18 × 60 = 1080; 2 places = 10.80. Accept 10.8 or 10.80. If he types 70.8 he answered the total."),
+    ]),
+    Sheet("two-steps-what-does-each-step-ask", "word-problems", "Two Steps: What Does Each Step Ask?",
+      "Some stories have two steps. When a story says 'on sale, then tax is added', do the sale first. The sale price is the new price, and the tax is a percent of the sale price, not the original price. Before each step, ask what the question wants. Step 1 is DOWN (multiply by 1 minus the discount). Step 2 is UP (multiply by 1 plus the tax). A tip is also UP.",
+      "A $160 bike helmet is 10% off. Then 6% tax is added to the sale price. What is the final cost? Step 1 (down): you pay 100% − 10% = 90%. 0.90 × 160: 90 × 160 = 14400; 2 decimal places: 144.00. The sale price is $144. Step 2 (up): 1.06 × 144. Ignore the decimal point: 106 × 144 = 15264. 2 decimal places: 152.64. Answer: $152.64.", [
+      choice("1a", "A $70 backpack is 40% off. Then 8% tax is added to the sale price. What is the final cost, in dollars?\nWhat is the question asking for?", ["the sale price only", "the final cost after the sale and the tax", "the tax"], "B", "Asks for the FINAL cost. The sale price (42) is only step 1."),
+      money("1b", "A $70 backpack is 40% off. What is the sale price, in dollars?", 42, "You pay 60%: 0.60 × 70: 60 × 70 = 4200; 2 places = 42.00. Or 70 − 28. Accept 42, 42.0 or 42.00."),
+      money("1c", "Then 8% tax is added to the sale price. What is the final cost, in dollars?", 45.36, "1.08 × 42: 108 × 42 = 4536; 2 places = 45.36."),
+      choice("2a", "An $80 meal has an 18% tip added. What is the total with the tip, in dollars?\nWhat is the question asking for?", ["the tip", "the total with the tip", "the price of the meal"], "B", "Asks for the TOTAL with the tip."),
+      money("2b", "An $80 meal has an 18% tip added. What is the total with the tip, in dollars?", 94.4, "Tip means up. 1.18 × 80: 118 × 80 = 9440; 2 places = 94.40. Accept 94.4 or 94.40."),
+      choice("3a", "A $90 winter coat is 35% off. How much do you save, in dollars?\nWhat is the question asking for?", ["how much you save", "how much you pay", "the original price"], "A", "Asks how much you SAVE. Paying would be 58.50."),
+      money("3b", "A $90 winter coat is 35% off. How much do you save, in dollars?", 31.5, "0.35 × 90: 35 × 90 = 3150; 2 places = 31.50. Accept 31.5 or 31.50. If he types 58.5 he answered what you pay."),
+    ]),
+    bible20Thursday(),
+  ]),
+  friday: Day([
+    Sheet("read-it-then-show-what-you-know", "math", "Read It, Then Show What You Know",
+      "No steps are written out today except the first question on every problem: 'What is the question asking for?' Read the problem twice and answer that first. Then decide up or down in your head, find the answer, and check that it makes sense. If you want to check yourself, use the other route and see if the two answers match.",
+      "A $70 pair of gloves is 50% off. How much do you pay? What is the question asking for? What you pay. Up or down? Off, so DOWN. You pay 100% − 50% = 50%. 0.50 × 70 = 35. Answer: $35. Check: less than 70.\n\nA $50 lunch has 4% tax. What is the total? What is the question asking for? The total. Up or down? Tax, so UP. 1.04 × 50. Ignore the decimal point: 104 × 50 = 5200. 2 decimal places: 52.00. Answer: $52. Check: more than 50, and only a little more.", [
+      choice("1a", "A $140 coat is 25% off. How much do you save, in dollars?\nWhat is the question asking for?", ["how much you save", "how much you pay", "the original price"], "A", "Asks how much you SAVE. Paying would be 105."),
+      money("1b", "A $140 coat is 25% off. How much do you save, in dollars?", 35, "0.25 × 140: 25 × 140 = 3500; 2 places = 35.00. Accept 35, 35.0 or 35.00."),
+      choice("2a", "A $65 game has 6% tax. What is the total, in dollars?\nWhat is the question asking for?", ["the tax", "the original price", "the total price"], "C", "Asks for the TOTAL."),
+      money("2b", "A $65 game has 6% tax. What is the total, in dollars?", 68.9, "1.06 × 65: 106 × 65 = 6890; 2 places = 68.90. Accept 68.9 or 68.90."),
+      choice("3a", "A $135 pair of boots is 20% off. How much do you pay, in dollars?\nWhat is the question asking for?", ["how much you pay", "how much you save", "the original price"], "A", "Asks what you PAY. Saving would be 27."),
+      money("3b", "A $135 pair of boots is 20% off. How much do you pay, in dollars?", 108, "You pay 80%: 0.80 × 135: 80 × 135 = 10800; 2 places = 108.00. Accept 108, 108.0 or 108.00."),
+      choice("4a", "A $48 dinner has a 15% tip. How much is the tip, in dollars?\nWhat is the question asking for?", ["the total with the tip", "the tip", "the price of the dinner"], "B", "Asks for the TIP only. The total would be 55.20."),
+      money("4b", "A $48 dinner has a 15% tip. How much is the tip, in dollars?", 7.2, "0.15 × 48: 15 × 48 = 720; 2 places = 7.20. Accept 7.2 or 7.20."),
+      note("5", "Pick one problem from today. In one sentence, tell what the question was asking for and how you knew.", "A good answer names what the question wanted (the tax, the total, how much you save, or how much you pay) and points to the words in the question that showed it."),
+    ]),
+    Sheet("shopping-stories-read-carefully", "word-problems", "Shopping Stories: Read Carefully",
+      "Read each story twice. Circle the clue word, decide up or down, and find what the question wants before you calculate. Two-step stories need a step for the sale first and then a step for the tax. There are no steps written out today, because you know them now.",
+      "A $180 sofa cushion set is 20% off. Then 5% tax is added to the sale price. What is the final cost? What is the question asking for? The final cost, after the sale and the tax. Step 1 (down): you pay 100% − 20% = 80%. 0.80 × 180 = 144. The sale price is $144. Step 2 (up): 1.05 × 144. Ignore the decimal point: 105 × 144 = 15120. 2 decimal places: 151.20. Answer: $151.20.", [
+      choice("1a", "A $95 jacket is 40% off. How much do you pay, in dollars?\nWhat is the question asking for?", ["how much you save", "the original price", "how much you pay"], "C", "Asks what you PAY. Saving would be 38."),
+      money("1b", "A $95 jacket is 40% off. How much do you pay, in dollars?", 57, "You pay 60%: 0.60 × 95: 60 × 95 = 5700; 2 places = 57.00. Accept 57, 57.0 or 57.00."),
+      choice("2a", "A $90 meal has an 18% tip added. What is the total with the tip, in dollars?\nWhat is the question asking for?", ["the tip", "the total with the tip", "the price of the meal"], "B", "Asks for the TOTAL with the tip."),
+      money("2b", "A $90 meal has an 18% tip added. What is the total with the tip, in dollars?", 106.2, "Tip means up. 1.18 × 90: 118 × 90 = 10620; 2 places = 106.20. Accept 106.2 or 106.20."),
+      choice("3a", "A $130 backpack is 30% off. Then 6% tax is added to the sale price. What is the final cost, in dollars?\nWhat is the question asking for?", ["the sale price only", "the final cost after the sale and the tax", "the tax"], "B", "Asks for the FINAL cost. The sale price (91) is only step 1."),
+      money("3b", "A $130 backpack is 30% off. What is the sale price, in dollars?", 91, "You pay 70%: 0.70 × 130: 70 × 130 = 9100; 2 places = 91.00. Accept 91, 91.0 or 91.00."),
+      money("3c", "Then 6% tax is added to the sale price. What is the final cost, in dollars?", 96.46, "1.06 × 91: 106 × 91 = 9646; 2 places = 96.46."),
+      note("4", "In one sentence, tell how you decide whether a price goes up or down.", "A good answer names the clue words: tax, tip or fee mean up, and off, sale, discount or coupon mean down."),
+    ]),
+    bible20Friday(false),
+  ]),
+}, "2026-11-23");
+
+const guided20 = Week("week-20", "Week 20", [Sheet("memory-verse", "memory-verse", "Memory Verse", null, null, [
+  Item("verse", "fill-blank", "Give ___ to the LORD, for he is ___! His faithful love endures ___.", { wordBank: ["thanks", "good", "forever"], answer: ["thanks", "good", "forever"] }),
+], { citation: "Psalm 107:1 (NLT)" })], {
+  monday: Day([
+    Sheet("the-box-method-start-here", "math", "The Box Method: Start Here",
+      "Strategy card. 4s: double the 2s, or 5 groups minus 1 group. 6s: 5 groups plus 1 group. 7s: 5 groups plus 2 groups. 8s: double the 4s. 9s: 10 groups minus 1 group.\n\nToday you multiply two numbers that each have two digits. Use a box. Split each number into tens and ones: 12 is 10 + 2, and 13 is 10 + 3. Write 12 down the side and 13 across the top. Multiply the side by the top in each of the four boxes. Then add the four boxes. When you multiply by a ten, multiply the small numbers first and then add the zero: 10 × 3 is 1 × 3 = 3, then add a zero, which is 30. Look at the strategy card if a fact is wobbly. Use your scratch paper if you want.",
+      "12 × 13. Split each number into tens and ones: 12 = 10 + 2 and 13 = 10 + 3. Draw the box: 12 down the side and 13 across the top. Top left: 10 × 10: 1 × 1 = 1, then add 2 zeros: 100. Top right: 10 × 3: 1 × 3 = 3, then add 1 zero: 30. Bottom left: 2 × 10: 2 × 1 = 2, then add 1 zero: 20. Bottom right: 2 × 3: 2 × 3 = 6. Add the four boxes: 100 + 30 + 20 + 6 = 156. So 12 × 13 = 156.\n\n21 × 32. Split each number into tens and ones: 21 = 20 + 1 and 32 = 30 + 2. Draw the box: 21 down the side and 32 across the top. Top left: 20 × 30: 2 × 3 = 6, then add 2 zeros: 600. Top right: 20 × 2: 2 × 2 = 4, then add 1 zero: 40. Bottom left: 1 × 30: 1 × 3 = 3, then add 1 zero: 30. Bottom right: 1 × 2: 1 × 2 = 2. Add the four boxes: 600 + 40 + 30 + 2 = 672. So 21 × 32 = 672. (Check: 20 × 30 is 2 × 3 = 6 and then two zeros, so 600.)", [
+      money("1", "10 × 20 = ?", 200, "1 × 2 = 2, then add 2 zeros: 200. Single fact. He knows the 1s and 2s. The only new part is the two zeros."),
+      money("2", "20 × 3 = ?", 60, "2 × 3 = 6, then add 1 zero: 60. Single fact. He knows the 2s and 3s. The only new part is the zero."),
+      box("3", "11 × 14. The parts are written on the box. Fill in each box, then add the four boxes.", 11, 14, "hints", "Boxes (top left, top right, bottom left, bottom right): 10 × 10 = 100, 10 × 4 = 40, 1 × 10 = 10, 1 × 4 = 4; 100 + 40 + 10 + 4 = 154. Estimate: 11 is close to 10 and 14 is close to 10, and 10 × 10 = 100.", ["1 × 1 = 1, then add 2 zeros: 100.", "1 × 4 = 4, then add 1 zero: 40.", "1 × 1 = 1, then add 1 zero: 10.", "1 × 4 = 4."]),
+      box("4", "13 × 21. The parts are written on the box. Fill in each box, then add the four boxes.", 13, 21, "hints", "Boxes (top left, top right, bottom left, bottom right): 10 × 20 = 200, 10 × 1 = 10, 3 × 20 = 60, 3 × 1 = 3; 200 + 10 + 60 + 3 = 273. Estimate: 13 is close to 10 and 21 is close to 20, and 10 × 20 = 200.", ["1 × 2 = 2, then add 2 zeros: 200.", "1 × 1 = 1, then add 1 zero: 10.", "3 × 2 = 6, then add 1 zero: 60.", "3 × 1 = 3."]),
+      box("5", "22 × 13. The parts are written on the box. Fill in each box, then add the four boxes.", 22, 13, "hints", "Boxes (top left, top right, bottom left, bottom right): 20 × 10 = 200, 20 × 3 = 60, 2 × 10 = 20, 2 × 3 = 6; 200 + 60 + 20 + 6 = 286. Estimate: 22 is close to 20 and 13 is close to 10, and 20 × 10 = 200.", ["2 × 1 = 2, then add 2 zeros: 200.", "2 × 3 = 6, then add 1 zero: 60.", "2 × 1 = 2, then add 1 zero: 20.", "2 × 3 = 6."]),
+    ]),
+    Sheet("big-groups-small-groups-again", "word-problems", "Big Groups, Small Groups, Again",
+      "Read the story slowly. Find what the groups are and how many are in each group. Then ask what you need to do. When every group is the same size and you want the total, you multiply. When some are taken away, you take away. When some are added, you add. For a number with two digits, use the box. For a number with three digits, break it apart into hundreds, tens and ones.",
+      "Amos buys 12 packs of cards. Each pack has 13 cards. How many cards in all? Clue: 'each pack has 13' and '12 packs' mean equal groups, so MULTIPLY. 12 × 13: the box has 100, 30, 20 and 6, and 100 + 30 + 20 + 6 = 156. Answer: 156 cards.", [
+      choice("1a", "A school has 11 rows of chairs. Each row has 14 chairs. What do you need to do?", ["Add", "Take away", "Multiply"], "C", "Equal groups means multiply."),
+      money("1b", "How many chairs in all?", 154, "11 × 14 = 154. 10 × 10 = 100, 10 × 4 = 40, 1 × 10 = 10, 1 × 4 = 4; 100 + 40 + 10 + 4 = 154. INTENTIONAL REPEAT (Math problem 3 today): he needs to see it more than once."),
+      money("2", "Bea has 4 boxes. Each box has 23 marbles. How many marbles in all?", 92, "4 × 23 = 92. Break apart: 4 × 20 = 80, 4 × 3 = 12; 80 + 12 = 92."),
+      money("3", "Cleo has 245 beads. She uses 118 beads for a necklace. How many beads does Cleo have left?", 127, "245 − 118 = 127. 'Uses' means take away."),
+      choice("4a", "Dara has 138 stamps. She gets 64 more stamps. What do you need to do?", ["Add", "Take away", "Multiply"], "A", "'Gets 64 more' means add."),
+      money("4b", "How many stamps does Dara have now?", 202, "138 + 64 = 202. This one carries."),
+      money("5", "Emil has 3 trays. Each tray has 112 raisins. How many raisins in all?", 336, "3 × 112 = 336. This is last week's 1-digit × 3-digit skill: 3 × 100 = 300, 3 × 10 = 30, 3 × 2 = 6; 300 + 30 + 6 = 336. INTENTIONAL REPEAT of the skill (new numbers)."),
+    ]),
+    bible20Monday(),
+  ]),
+  tuesday: Day([
+    Sheet("the-box-method-bigger-parts", "math", "The Box Method: Bigger Parts",
+      "Strategy card. 4s: double the 2s, or 5 groups minus 1 group. 6s: 5 groups plus 1 group. 7s: 5 groups plus 2 groups. 8s: double the 4s. 9s: 10 groups minus 1 group.\n\nSame box, bigger numbers. Split each number into tens and ones: 23 is 20 + 3, and 45 is 40 + 5. Write 23 down the side and 45 across the top. Multiply the side by the top in each of the four boxes, and then add the four boxes. The tens-times-tens box is the biggest one, so do it carefully: 20 × 40 is 2 × 4 = 8 and then two zeros, which is 800. The parts are written on the box today, but there are no hints. Look at the strategy card if a fact is wobbly.",
+      "23 × 45. Split each number into tens and ones: 23 = 20 + 3 and 45 = 40 + 5. Draw the box: 23 down the side and 45 across the top. Top left: 20 × 40: 2 × 4 = 8, then add 2 zeros: 800. Top right: 20 × 5: 2 × 5 = 10, then add 1 zero: 100. Bottom left: 3 × 40: 3 × 4 = 12, then add 1 zero: 120. Bottom right: 3 × 5: 3 × 5 = 15. Add the four boxes: 800 + 100 + 120 + 15 = 1035. So 23 × 45 = 1035.\n\n34 × 26. Split each number into tens and ones: 34 = 30 + 4 and 26 = 20 + 6. Draw the box: 34 down the side and 26 across the top. Top left: 30 × 20: 3 × 2 = 6, then add 2 zeros: 600. Top right: 30 × 6: 3 × 6 = 18, then add 1 zero: 180. Bottom left: 4 × 20: 4 × 2 = 8, then add 1 zero: 80. Bottom right: 4 × 6: 4 × 6 = 24. Add the four boxes: 600 + 180 + 80 + 24 = 884. So 34 × 26 = 884.", [
+      money("1", "30 × 20 = ?", 600, "3 × 2 = 6, then add 2 zeros: 600. Single fact. INTENTIONAL REPEAT of the Monday idea (multiplying by tens): he needs to see it more than once."),
+      money("2", "40 × 8 = ?", 320, "4 × 8 = 32, then add 1 zero: 320. Single fact. He knows his 4s and 8s from the strategy card (8s are double the 4s)."),
+      box("3", "24 × 35. The parts are written on the box. Fill in each box, then add the four boxes.", 24, 35, "parts", "Boxes (top left, top right, bottom left, bottom right): 20 × 30 = 600, 20 × 5 = 100, 4 × 30 = 120, 4 × 5 = 20; 600 + 100 + 120 + 20 = 840. Estimate: 24 is close to 20 and 35 is close to 40, and 20 × 40 = 800."),
+      box("4", "32 × 27. The parts are written on the box. Fill in each box, then add the four boxes.", 32, 27, "parts", "Boxes (top left, top right, bottom left, bottom right): 30 × 20 = 600, 30 × 7 = 210, 2 × 20 = 40, 2 × 7 = 14; 600 + 210 + 40 + 14 = 864. Estimate: 32 is close to 30 and 27 is close to 30, and 30 × 30 = 900."),
+      box("5", "41 × 38. The parts are written on the box. Fill in each box, then add the four boxes.", 41, 38, "parts", "Boxes (top left, top right, bottom left, bottom right): 40 × 30 = 1200, 40 × 8 = 320, 1 × 30 = 30, 1 × 8 = 8; 1200 + 320 + 30 + 8 = 1558. Estimate: 41 is close to 40 and 38 is close to 40, and 40 × 40 = 1600."),
+    ]),
+    codeQuest13(),
+    bible20Tuesday(),
+  ]),
+  wednesday: Day([
+    codeQuest13(),
+    bible20Wednesday(true),
+  ]),
+  thursday: Day([
+    Sheet("the-box-method-you-split-it", "math", "The Box Method: You Split It",
+      "Strategy card. 4s: double the 2s, or 5 groups minus 1 group. 6s: 5 groups plus 1 group. 7s: 5 groups plus 2 groups. 8s: double the 4s. 9s: 10 groups minus 1 group.\n\nToday the box has no parts written on it, so you split the numbers yourself. Split each number into tens and ones, and write the parts on the box. Then multiply the side by the top in each of the four boxes, and add the four boxes. Bigger facts show up today (6s, 7s, 8s), so use the strategy card. 47 × 36: 47 is 40 + 7, and 36 is 30 + 6. The boxes are 1200, 240, 210 and 42, and they add up to 1692.",
+      "47 × 36. Split each number into tens and ones: 47 = 40 + 7 and 36 = 30 + 6. Draw the box: 47 down the side and 36 across the top. Top left: 40 × 30: 4 × 3 = 12, then add 2 zeros: 1200. Top right: 40 × 6: 4 × 6 = 24, then add 1 zero: 240. Bottom left: 7 × 30: 7 × 3 = 21, then add 1 zero: 210. Bottom right: 7 × 6: 7 × 6 = 42. Add the four boxes: 1200 + 240 + 210 + 42 = 1692. So 47 × 36 = 1692.\n\n58 × 24. Split each number into tens and ones: 58 = 50 + 8 and 24 = 20 + 4. Draw the box: 58 down the side and 24 across the top. Top left: 50 × 20: 5 × 2 = 10, then add 2 zeros: 1000. Top right: 50 × 4: 5 × 4 = 20, then add 1 zero: 200. Bottom left: 8 × 20: 8 × 2 = 16, then add 1 zero: 160. Bottom right: 8 × 4: 8 × 4 = 32. Add the four boxes: 1000 + 200 + 160 + 32 = 1392. So 58 × 24 = 1392.", [
+      money("1", "70 × 6 = ?", 420, "7 × 6 = 42, then add 1 zero: 420. Single fact. 7 × 6 = 42, then add a zero. INTENTIONAL REPEAT of the idea of multiplying by tens."),
+      money("2", "50 × 40 = ?", 2000, "5 × 4 = 20, then add 2 zeros: 2000. Single fact. 5 × 4 = 20, then add two zeros."),
+      box("3", "63 × 28. The box has no parts written on it. Split each number into tens and ones, fill in each box, then add the four boxes.", 63, 28, "blank", "Boxes (top left, top right, bottom left, bottom right): 60 × 20 = 1200, 60 × 8 = 480, 3 × 20 = 60, 3 × 8 = 24; 1200 + 480 + 60 + 24 = 1764. Estimate: 63 is close to 60 and 28 is close to 30, and 60 × 30 = 1800."),
+      box("4", "74 × 35. The box has no parts written on it. Split each number into tens and ones, fill in each box, then add the four boxes.", 74, 35, "blank", "Boxes (top left, top right, bottom left, bottom right): 70 × 30 = 2100, 70 × 5 = 350, 4 × 30 = 120, 4 × 5 = 20; 2100 + 350 + 120 + 20 = 2590. Estimate: 74 is close to 70 and 35 is close to 40, and 70 × 40 = 2800."),
+      box("5", "86 × 47. The box has no parts written on it. Split each number into tens and ones, fill in each box, then add the four boxes.", 86, 47, "blank", "Boxes (top left, top right, bottom left, bottom right): 80 × 40 = 3200, 80 × 7 = 560, 6 × 40 = 240, 6 × 7 = 42; 3200 + 560 + 240 + 42 = 4042. Estimate: 86 is close to 90 and 47 is close to 50, and 90 × 50 = 4500."),
+    ]),
+    Sheet("thanksgiving-stories", "word-problems", "Thanksgiving Stories",
+      "Read the story slowly. Find the groups and how many are in each group. Then ask what you need to do. Equal groups means multiply. 'Gives away' or 'spends' means take away. 'Gets more' or 'earns more' means add. For a number with two digits, use the box. For a number with three digits, break it apart.",
+      "Gia has 14 baskets. Each basket has 25 apples. How many apples in all? Clue: 'each basket has 25' and '14 baskets' mean equal groups, so MULTIPLY. 14 × 25: the box has 200, 50, 80 and 20, and 200 + 50 + 80 + 20 = 350. Answer: 350 apples.", [
+      choice("1a", "A farm stand has 15 crates. Each crate has 22 pumpkins. What do you need to do?", ["Add", "Take away", "Multiply"], "C", "Equal groups means multiply."),
+      money("1b", "How many pumpkins in all?", 330, "15 × 22 = 330. 10 × 20 = 200, 10 × 2 = 20, 5 × 20 = 100, 5 × 2 = 10; 200 + 20 + 100 + 10 = 330."),
+      money("2", "Hugo has 5 trays. Each tray has 34 cookies. How many cookies in all?", 170, "5 × 34 = 170. Break apart: 5 × 30 = 150, 5 × 4 = 20; 150 + 20 = 170."),
+      money("3", "Ines has 520 beans. She gives 235 beans away. How many beans does Ines have left?", 285, "520 − 235 = 285. 'Gives away' means take away."),
+      choice("4a", "Jude has 176 points. He earns 58 more points. What do you need to do?", ["Add", "Take away", "Multiply"], "A", "'Earns 58 more' means add."),
+      money("4b", "How many points does Jude have now?", 234, "176 + 58 = 234. This one carries."),
+      money("5", "Kira has 4 jars. Each jar has 123 buttons. How many buttons in all?", 492, "4 × 123 = 492. Break apart: 4 × 100 = 400, 4 × 20 = 80, 4 × 3 = 12; 400 + 80 + 12 = 492. INTENTIONAL REPEAT of last week's skill (new numbers)."),
+    ]),
+    bible20Thursday(),
+  ]),
+  friday: Day([
+    Sheet("show-what-you-know", "math", "Show What You Know",
+      "Strategy card. 4s: double the 2s, or 5 groups minus 1 group. 6s: 5 groups plus 1 group. 7s: 5 groups plus 2 groups. 8s: double the 4s. 9s: 10 groups minus 1 group.\n\nNo box is drawn today. Draw it yourself on your scratch paper if it helps: split each number into tens and ones, multiply the four boxes and add them. If you get stuck, go back to the worked example and follow the same steps one at a time. If you want to check yourself, estimate first: round each number to the nearest ten and multiply, and your answer should be close. The last item asks how sure you feel.",
+      "25 × 34. Split each number into tens and ones: 25 = 20 + 5 and 34 = 30 + 4. Draw the box: 25 down the side and 34 across the top. Top left: 20 × 30: 2 × 3 = 6, then add 2 zeros: 600. Top right: 20 × 4: 2 × 4 = 8, then add 1 zero: 80. Bottom left: 5 × 30: 5 × 3 = 15, then add 1 zero: 150. Bottom right: 5 × 4: 5 × 4 = 20. Add the four boxes: 600 + 80 + 150 + 20 = 850. So 25 × 34 = 850.\n\n52 × 16. Split each number into tens and ones: 52 = 50 + 2 and 16 = 10 + 6. Draw the box: 52 down the side and 16 across the top. Top left: 50 × 10: 5 × 1 = 5, then add 2 zeros: 500. Top right: 50 × 6: 5 × 6 = 30, then add 1 zero: 300. Bottom left: 2 × 10: 2 × 1 = 2, then add 1 zero: 20. Bottom right: 2 × 6: 2 × 6 = 12. Add the four boxes: 500 + 300 + 20 + 12 = 832. So 52 × 16 = 832.", [
+      money("1", "30 × 40 = ?", 1200, "3 × 4 = 12, then add 2 zeros: 1200. Single fact. 3 × 4 = 12, then add two zeros."),
+      money("2", "20 × 70 = ?", 1400, "2 × 7 = 14, then add 2 zeros: 1400. Single fact. 2 × 7 = 14, then add two zeros."),
+      money("3", "36 × 25 = ?", 900, "30 × 20 = 600, 30 × 5 = 150, 6 × 20 = 120, 6 × 5 = 30; 600 + 150 + 120 + 30 = 900. Estimate: about 1200."),
+      money("4", "43 × 27 = ?", 1161, "40 × 20 = 800, 40 × 7 = 280, 3 × 20 = 60, 3 × 7 = 21; 800 + 280 + 60 + 21 = 1161. Estimate: about 1200."),
+      money("5", "55 × 32 = ?", 1760, "50 × 30 = 1500, 50 × 2 = 100, 5 × 30 = 150, 5 × 2 = 10; 1500 + 100 + 150 + 10 = 1760. Estimate: about 1800."),
+      money("6", "67 × 43 = ?", 2881, "60 × 40 = 2400, 60 × 3 = 180, 7 × 40 = 280, 7 × 3 = 21; 2400 + 180 + 280 + 21 = 2881. Estimate: about 2800."),
+      Item("7", "scale", "How sure do you feel about multiplying two 2-digit numbers? (1 = not sure, 5 = very sure)", { scaleMax: 5, parentNote: "Any number from 1 to 5 is fine. Jesse can use it to see how he feels." }),
+    ]),
+    Sheet("show-what-you-know-stories", "word-problems", "Show What You Know: Stories",
+      "Read each story slowly. Find what the groups are and how many are in each group. Then ask what you need to do. Equal groups means multiply, 'gives away' or 'spends' means take away, and 'gets more' means add. There are no steps written out today.",
+      "Leo has 21 shelves. Each shelf has 16 books. How many books in all? Clue: 'each shelf has 16' and '21 shelves' mean equal groups, so MULTIPLY. 21 × 16: the box has 200, 120, 10 and 6, and 200 + 120 + 10 + 6 = 336. Answer: 336 books.", [
+      choice("1a", "A bakery packs 18 boxes. Each box has 12 donuts. What do you need to do?", ["Add", "Take away", "Multiply"], "C", "Equal groups means multiply."),
+      money("1b", "How many donuts in all?", 216, "18 × 12 = 216. 10 × 10 = 100, 10 × 2 = 20, 8 × 10 = 80, 8 × 2 = 16; 100 + 20 + 80 + 16 = 216."),
+      money("2", "Mara has 6 bags. Each bag has 35 beads. How many beads in all?", 210, "6 × 35 = 210. Break apart: 6 × 30 = 180, 6 × 5 = 30; 180 + 30 = 210."),
+      money("3", "Noel has 430 coins. He spends 175 coins. How many coins does Noel have left?", 255, "430 − 175 = 255. 'Spends' means take away."),
+      choice("4a", "Opal has 247 cards. She gets 86 more cards. What do you need to do?", ["Add", "Take away", "Multiply"], "A", "'Gets 86 more' means add."),
+      money("4b", "How many cards does Opal have now?", 333, "247 + 86 = 333. This one carries."),
+      money("5", "Pat has 2 shelves. Each shelf has 314 stickers. How many stickers in all?", 628, "2 × 314 = 628. Break apart: 2 × 300 = 600, 2 × 10 = 20, 2 × 4 = 8; 600 + 20 + 8 = 628. INTENTIONAL REPEAT of last week's skill (new numbers)."),
+    ]),
+    bible20Friday(true),
+  ]),
+}, "2026-11-23");
+
 export const DAILY_WORK = deepFreeze({
-  guided: { weeks: { 'week-11': guided, 'week-12': guided12, 'week-13': guided13, 'week-14': guided14, 'week-15': guided15, 'week-16': guided16, 'week-17': guided17, 'week-18': guided18, 'week-19': guided19 } },
-  standard: { weeks: { 'week-11': standard, 'week-12': standard12, 'week-13': standard13, 'week-14': standard14, 'week-15': standard15, 'week-16': standard16, 'week-17': standard17, 'week-18': standard18, 'week-19': standard19 } },
+  guided: { weeks: { 'week-11': guided, 'week-12': guided12, 'week-13': guided13, 'week-14': guided14, 'week-15': guided15, 'week-16': guided16, 'week-17': guided17, 'week-18': guided18, 'week-19': guided19, 'week-20': guided20 } },
+  standard: { weeks: { 'week-11': standard, 'week-12': standard12, 'week-13': standard13, 'week-14': standard14, 'week-15': standard15, 'week-16': standard16, 'week-17': standard17, 'week-18': standard18, 'week-19': standard19, 'week-20': standard20 } },
 });
 
 export function getWeek(track, weekId) {

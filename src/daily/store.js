@@ -184,10 +184,30 @@ export function markCelebrationSeen(store, track, id, nowIso) {
 
 function normalize(value, { ink = true } = {}) {
   const s = object(value);
+  const dailyWork = normalizeDailyWork(s.dailyWork);
+  // The shared normalizer knows authored fill-blank keys, but box lines are added by later weeks.
+  // Preserve only their strict numeric-id, five/nine-string shape after its week/day/key checks.
+  const rawWeeks = object(object(s.dailyWork).weeks);
+  Object.keys(dailyWork.weeks).forEach((weekId) => {
+    const rawDays = object(object(rawWeeks[weekId]).days);
+    Object.keys(dailyWork.weeks[weekId].days).forEach((dayKey) => {
+      const rawSheets = object(object(rawDays[dayKey]).sheets);
+      const sheets = dailyWork.weeks[weekId].days[dayKey].sheets;
+      Object.keys(sheets).forEach((sheetId) => {
+        const rawItems = object(object(rawSheets[sheetId]).items);
+        Object.keys(sheets[sheetId].items).forEach((itemId) => {
+          if (!/^\d+$/.test(itemId)) return;
+          const value = object(rawItems[itemId]).value;
+          if (Array.isArray(value) && (value.length === 5 || value.length === 9)
+            && value.every((entry) => entry === null || (typeof entry === 'string' && /^\d{0,5}$/.test(entry)))) sheets[sheetId].items[itemId].value = value.slice();
+        });
+      });
+    });
+  });
   return {
     track: TRACKS.includes(s.track) ? s.track : null,
     parent: normalizeParent(s.parent),
-    dailyWork: normalizeDailyWork(s.dailyWork),
+    dailyWork,
     drawings: ink ? normalizeDrawings(s.drawings) : {},
     history: normalizeHistory(s.history),
     blockFills: normalizeBlockFills(s.blockFills),

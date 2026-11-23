@@ -99,7 +99,7 @@ for (const track of ['standard','guided']) {
   assert.equal('breakWeek' in w,false); assert.equal('celebration' in w,false);
   assert.equal(currentWeek(DAILY_WORK,track,'2026-11-15').id,'week-18');
   for (const date of ['2026-11-16','2026-11-17','2026-11-18','2026-11-19','2026-11-20','2026-11-21','2026-11-22']) assert.equal(currentWeek(DAILY_WORK,track,date).id,'week-19');
-  assert.equal(currentWeek(DAILY_WORK,track,'2026-11-23'),null);
+  assert.equal(currentWeek(DAILY_WORK,track,'2026-11-23').id,'week-20');
   assert.deepEqual(DAYS.map((d)=>w.days[d].sheets.map((s)=>s.subject)),SUBJECTS);
   assert.deepEqual(DAYS.map((d)=>w.days[d].sheets.map((s)=>s.items.length)),COUNTS[track]);
   assert.equal(w.weekItems.length,1); const verse=w.weekItems[0]; assert.equal(verse.title,'Memory Verse'); assert.equal(verse.subject,'memory-verse'); assert.equal(verse.items.length,1);

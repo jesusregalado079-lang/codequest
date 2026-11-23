@@ -191,6 +191,21 @@ From the local Week 19 plan and final Jonah Bible Reading wording. guided19 / st
 - Scratch paper is deferred to the next ticket.
 - Week 19 tests check independent arithmetic, schedule, Bible wording, grading and kid rendering.
 
+## 2j. Week 20, 2026-11-23
+From the local Week 20 plan and final Joseph Bible Reading wording. guided20 / standard20, assigned Monday 2026-11-23.
+
+- Normal week: Math Monday, Tuesday, Thursday and Friday; Word Problems Monday, Thursday and Friday.
+- Wednesday has CodeQuest and Bible Reading only for both sons.
+- CodeQuest Day reuses the Week 13 sheet on Tuesday and Wednesday.
+- Joseph Bible Reading covers Genesis 41 through 45 on all five weekdays this week only.
+- Monday, Tuesday and Thursday use three choices; Wednesday and Friday use a written response.
+- Wrong Bible choices were lengthened to avoid giving away the right answer by length.
+- Older son continues tax, tip and discount work; the check lines are cut, and each question-asking line shows the story first.
+- Younger son practices two-digit multiplication with the box method: hints Monday, parts Tuesday and blank parts Thursday.
+- Friday has no printed box; scratch paper is available under every Math and Word Problems problem.
+- Verses differ: Psalm 107:1 (NLT) for the younger son and 1 Thessalonians 5:16-18 (NLT) for the older son.
+- Parent notes retain intentional repeat details; kid pages hide them.
+
 ## 3. Content data shape (per profile)
 ```
 DailyWorkContent = {
@@ -221,7 +236,7 @@ Sheet = {
 }
 Item = {
   id: string,
-  kind: 'numeric' | 'fill-blank' | 'short-text' | 'long-text' | 'scale' | 'coin-total' | 'multiple-choice',
+  kind: 'numeric' | 'fill-blank' | 'short-text' | 'long-text' | 'scale' | 'coin-total' | 'multiple-choice' | 'box',
   prompt: string,
   wordBank: string[] | null,       // fill-blank only
   answer: string | number | (string | number)[] | null,  // an array for a multi-blank fill-blank item (Memory Verse has 2 blanks, in order); a single value otherwise. numeric/fill-blank/coin-total: known, computed by the lead. null on short-text/long-text/scale — always parent-judged.
@@ -247,6 +262,8 @@ Two modes, confirmed against the real Grade 4 Week 11 packet (both boys, coins +
 - **"Show two different ways"** (the packet asks for this on several items) — no new field. Author it as two sibling items sharing the same `targetCents`/`answer`, same as any other pair of items on a sheet.
 
 Either way: **a live running total on screen is fine — that's just reflecting the kid's own actions, same as watching a number while typing it. The app must never auto-compare that total to `targetCents`/`answer` and reveal right or wrong itself.** That stays the parent's call in §5, same as every other item kind — the interactive doesn't get to grade itself just because it's more visual. Exact interaction (tap-to-add vs. real drag-and-drop) is a build-time UI call, not a design fork; noted here only so the schema anticipates it. This makes checking easy in §5 either way: the parent sees the actual coins chosen for a build-the-amount item, or the plain total for a count-the-pile one.
+**Box line type:** `box(id, prompt, a, b, mode, parentNote, hints)` makes one numbered area-model multiplication line. `a` runs down the side; `b` runs across the top. Modes: `hints` shows parts and four hints; `parts` shows parts; `blank` lets the kid type the four parts. The saved array holds top left, top right, bottom left, bottom right, total, then optional side tens, side ones, top tens, top ones. Only the first five numbers are required and marked. One scratch-paper area follows the entire line.
+
 **`multiple-choice` (added Week 14 — pick A, B or C):**
 ```
 ChoiceItem = Item & {
