@@ -9,7 +9,7 @@ const FILL_BLANK_KEYS = new Set();
 Object.values(DAILY_WORK).forEach((track) => Object.values(track.weeks).forEach((week) => {
   const sheets = [...week.weekItems, ...DAY_KEYS.reduce((all, dayKey) => all.concat(week.days[dayKey].sheets), [])];
   sheets.forEach((sheet) => sheet.items.forEach((item) => {
-    if (item.kind === 'fill-blank') FILL_BLANK_KEYS.add(`${sheet.id}:${item.id}`);
+    if (item.kind === 'fill-blank' || item.kind === 'box') FILL_BLANK_KEYS.add(`${sheet.id}:${item.id}`);
   }));
 }));
 // Multiple-choice items store the picked LETTER. Saved state is not trusted: a value that is not a letter the

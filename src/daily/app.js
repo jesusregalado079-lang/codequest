@@ -897,7 +897,16 @@ function dayReadyForSubmit() {
 function onInput(event) {
   const input = event.target.closest('[data-action="daily-input"]');
   if (!input || !app.contains(input)) return;
-  if (input.dataset.kind === 'box') input.value = input.value.replace(/\D/g, '').slice(0, 5);
+  if (input.dataset.kind === 'box') {
+    // Strip non-digits (pasted text, stray symbols) and cap at 5 digits, keeping the caret where the boy was typing.
+    const raw = input.value;
+    const clean = raw.replace(/\D/g, '').slice(0, 5);
+    if (clean !== raw) {
+      const caret = typeof input.selectionStart === 'number' ? Math.min(raw.slice(0, input.selectionStart).replace(/\D/g, '').length, clean.length) : clean.length;
+      input.value = clean;
+      if (input.setSelectionRange) input.setSelectionRange(caret, caret);
+    }
+  }
   const data = { week: input.dataset.week, day: input.dataset.day, sheet: input.dataset.sheet, item: input.dataset.item, index: input.dataset.index };
   persist((s) => applyDailyAction(s, 'daily-input', data, input.value, new Date().toISOString()));
   const submit = app.querySelector('[data-action="daily-submit"]');

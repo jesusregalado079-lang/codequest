@@ -5,6 +5,8 @@ import { renderSheetArticle, scratchProblemGroups, applyDailyAction } from '../s
 import { gradeSuggestion as parentGrade, renderParent, createParentState } from '../src/daily/parent-view.js';
 import { gradeSuggestion as hubGrade } from '../src/cq/daily-work/daily-work-parent.js';
 import { emptyStore, saveCore, load } from '../src/daily/store.js';
+import { normalizeDailyWork } from '../src/cq/daily-work/state.js';
+import { DAILY_WORK } from '../src/cq/daily-work/content.js';
 
 const disk = new Map();
 globalThis.localStorage = { getItem: (key) => disk.get(key) ?? null, setItem: (key, value) => disk.set(key, value), removeItem: (key) => disk.delete(key) };
@@ -75,4 +77,23 @@ assert.equal((hub.match(/data-kind="box"/g) || []).length, 5);
 const parentStore = { ...savedStore(correct), parent: { ...emptyStore().parent, unlockedUntil: Date.now() + 60000 } };
 const parentHtml = renderParent(parentStore, createParentState(), '2026-11-16', Date.now(), content(item('blank')));
 for (const label of ['Top left', 'Top right', 'Bottom left', 'Bottom right', 'Total', 'not marked', 'SECRET PARENT NOTE']) assert.ok(parentHtml.includes(label), label);
+// The shared normalizer (also used by the PC hub) must keep real Week 20 box answers, not just the iPad store.
+const w20box = DAILY_WORK.guided.weeks['week-20'].days.monday.sheets[0];
+assert.equal(w20box.items[2].kind, 'box');
+const hubValue = ['100', '40', '10', '4', '154'];
+const hubState = { weeks: { 'week-20': { days: { monday: { sheets: { [w20box.id]: { items: { [w20box.items[2].id]: { value: hubValue, status: 'answered' } } } } } } } } };
+assert.deepEqual(normalizeDailyWork(hubState).weeks['week-20'].days.monday.sheets[w20box.id].items[w20box.items[2].id].value, hubValue);
+// Emptying every box (and part) goes back to not started, not an array of blanks.
+{
+  const data = { week: 'week-20', day: 'monday', sheet: 's', item: '3', kind: 'box', index: '0' };
+  const typed = updateDailyWork({ dailyWork: { weeks: {} } }, 'daily-input', data, '5', '2026-11-23T09:00:00Z');
+  assert.deepEqual(typed.dailyWork.weeks['week-20'].days.monday.sheets.s.items['3'].value, ['5', '', '', '', '']);
+  const cleared = updateDailyWork(typed, 'daily-input', data, '', '2026-11-23T09:00:01Z');
+  assert.equal(cleared.dailyWork.weeks['week-20'].days.monday.sheets.s.items['3'].value, null);
+  assert.equal(cleared.dailyWork.weeks['week-20'].days.monday.sheets.s.items['3'].status, 'unanswered');
+  const withPart = updateDailyWork(updateDailyWork({ dailyWork: { weeks: {} } }, 'daily-input', { ...data, index: '5' }, '6', '2026-11-23T09:00:00Z'), 'daily-input', { ...data, index: '5' }, '', '2026-11-23T09:00:01Z');
+  assert.equal(withPart.dailyWork.weeks['week-20'].days.monday.sheets.s.items['3'].value, null);
+}
+// The iPad box inputs carry no maxlength (a pasted "12ab34" must not be cut before the handler strips letters).
+assert.equal(/maxlength/.test(renderSheetArticle(DAILY_WORK.guided.weeks['week-20'], 'monday', DAILY_WORK.guided.weeks['week-20'].days.monday.sheets[0], { sheets: {}, submittedAt: null }, false, () => 0, () => false)), false);
 console.log('daily-box ok');

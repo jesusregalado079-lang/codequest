@@ -313,7 +313,8 @@ export function updateDailyWork(cq, action, data, value, nowIso) {
     const length = index >= 5 || (Array.isArray(current) && current.length > 5) ? 9 : 5;
     const values = Array.from({ length }, (_, position) => Array.isArray(current) && typeof current[position] === 'string' ? current[position] : '');
     values[index] = String(value).replace(/\D/g, '').slice(0, 5);
-    return setItem(cq, data, values);
+    // Deleting everything puts the line back to "not started" (like an emptied number line).
+    return setItem(cq, data, values.every((entry) => entry === '') ? null : values);
   }
   if (action === 'daily-input') return setItem(cq, data, valueForInput(data.kind, value));
   // daily-percent-set: the dedicated iPad page's 100-square percent grid — same "store a plain
