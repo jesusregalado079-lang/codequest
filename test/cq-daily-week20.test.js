@@ -191,7 +191,22 @@ const younger = (sheet, day) => {
         assert.equal(item.box.mode, { monday: 'hints', tuesday: 'parts', thursday: 'blank' }[day]);
         if (day === 'monday') {
           assert.equal(item.box.hints.length, 4);
-          item.box.hints.forEach((hint, index) => assert.equal(Number(hint.match(/(\d+)\.$/)[1]), expected[index]));
+          // Hints show the method, never the box's answer: the three tens-boxes say the small product then "add N zeros"
+          // (no result after it); the ones box is just "x * y = ?".
+          item.box.hints.forEach((hint, index) => {
+            if (index < 3) {
+              const m = hint.match(/^(\d+) × (\d+) = (\d+), then add (\d) zeros?\.$/);
+              assert.ok(m, `hint ${index}: ${hint}`);
+              assert.equal(Number(m[1]) * Number(m[2]), Number(m[3]), hint);
+              assert.equal(Number(m[3]) * 10 ** Number(m[4]), expected[index], hint);
+              assert.equal(m[4] === '1', /zero\.$/.test(hint), hint);
+            } else {
+              const m = hint.match(/^(\d+) × (\d+) = \?$/);
+              assert.ok(m, `hint ${index}: ${hint}`);
+              assert.equal(Number(m[1]) * Number(m[2]), expected[index], hint);
+            }
+            assert.equal(new RegExp(`(?:=|:)\\s*${expected[index]}\\b`).test(hint), false, `hint gives away the answer: ${hint}`);
+          });
           assert.equal(item.prompt.includes('Hints:'), false);
         } else assert.equal(item.box.hints, null);
       }
