@@ -18,7 +18,7 @@ const esc = (value) => String(value).replace(/[&<>"']/g, (char) => `&#${char.cha
 
 export function createParentState() {
   return { open: false, selectedDay: null, pinMessage: '', resetting: false,
-    view: 'work', choresView: 'check', weekMonday: null, day: null, choreMessage: '', backupMessage: '' };
+    view: 'work', choresView: 'check', weekMonday: null, day: null, choreMessage: '', backupMessage: '', saveMessage: '' };
 }
 
 export function gradeSuggestion(item, value) {
@@ -82,7 +82,30 @@ export function gradeDailyWork(store, weekId, dayKey, choices, nowIso, content =
         : { ...prior, value: null, status: 'wrong', checkedAt: nowIso };
     });
   });
+  // A grown-up who marks every item Correct has finished the day, even if the boy never tapped "I'm done"
+  // (that button stays off until every answer is typed, with nothing telling him which one is missing).
+  // Before this the day sat on "In progress" with every answer green and never got its check.
+  const daySheets = sheetsForDay(week, dayKey);
+  const allCorrect = daySheets.some((sheet) => (sheet.items || []).length > 0)
+    && daySheets.every((sheet) => (sheet.items || []).every((item) => ((savedSheets[sheet.id].items || {})[item.id] || {}).status === 'correct'));
+  if (allCorrect && !day.submittedAt) day.submittedAt = nowIso;
   return { ...store, dailyWork: next };
+}
+
+// One plain line after Save, so a day that still has no green check says why. Parent-only text.
+export function saveSummary(store, weekId, dayKey, content = DAILY_WORK) {
+  const week = content[store.track] && content[store.track].weeks && content[store.track].weeks[weekId];
+  if (!week || !DAY_KEYS.includes(dayKey)) return '';
+  const sheets = sheetsForDay(week, dayKey);
+  const saved = storedDay(store, weekId, dayKey);
+  const name = dayKey.charAt(0).toUpperCase() + dayKey.slice(1);
+  if (dayStatus(saved, sheets) === 'complete') return `Saved. ${name} is all done and has its green check.`;
+  const items = sheets.reduce((all, sheet) => all.concat(sheet.items || []), []);
+  const statusOf = (item) => storedItem(saved, item.sheetId, item.id).status;
+  const sentBack = items.filter((item) => statusOf(item) === 'wrong').length;
+  if (sentBack) return `Saved. ${sentBack} answer${sentBack === 1 ? ' was' : 's were'} sent back to fix, so ${name} has no green check yet.`;
+  const open = items.filter((item) => statusOf(item) !== 'correct').length;
+  return `Saved. ${open} item${open === 1 ? ' is' : 's are'} not marked Correct yet, so ${name} has no green check. Tap Correct or Incorrect on ${open === 1 ? 'it' : 'each'}, then Save again.`;
 }
 
 export async function setDailyParentPin(store, pin, again, now) {
@@ -247,6 +270,7 @@ function checkWorkHtml(store, state, todayIso, content, now = Date.now()) {
     <p class="cqd-muted">${saved.submittedAt ? `Submitted ${esc(new Date(saved.submittedAt).toLocaleString())}` : 'Not submitted yet. You can still check any item.'}</p>
     ${emptyHint}
     ${sheets.length ? sheets.map((sheet) => `<article class="cqd-sheet cqd-check-sheet"><h3>${esc(sheet.title)}</h3><ol class="cqd-check-items">${sheet.items.map((item) => checkedItemHtml(sheet, item, storedItem(saved, sheet.id, item.id))).join('')}</ol></article>`).join('') : '<p class="cqd-muted">No work for this day.</p>'}
+    ${state.saveMessage ? `<p class="cqd-save-note" role="status">${esc(state.saveMessage)}</p>` : ''}
     <div class="cqd-actions"><button type="button" class="cqd-button cqd-primary" data-action="daily-parent-save" data-week="${esc(week.id)}" data-day="${selectedDay}">Save</button></div></section>`;
 }
 

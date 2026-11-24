@@ -87,6 +87,12 @@ export function gradeDailyWork(cq, content, weekId, dayKey, choices, nowIso) {
         : { ...prior, value: null, status: 'wrong', checkedAt: nowIso };
     });
   });
+  // Same rule as the iPad page: a grown-up who marks every item Correct has finished the day, even if the boy
+  // never tapped "I'm done". Otherwise the day stays "In progress" with every answer green.
+  const sheetList = daySheets(week, dayKey);
+  const allCorrect = sheetList.some((sheet) => (sheet.items || []).length > 0)
+    && sheetList.every((sheet) => (sheet.items || []).every((item) => ((savedSheets[sheet.id].items || {})[item.id] || {}).status === 'correct'));
+  if (allCorrect && !day.submittedAt) day.submittedAt = nowIso;
   return { ...cq, dailyWork: next };
 }
 

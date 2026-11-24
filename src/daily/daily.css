@@ -649,6 +649,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 }
 .cqd-dot { width: 8px; height: 8px; border-radius: 50%; background: #bdc9ca; }
 .cqd-dot.is-current { width: 21px; border-radius: 99px; background: var(--cqd-ink); }
+.cqd-save-note { margin: 22px 0 0; padding: 12px 16px; border: 1px solid #c1d4dc; border-radius: 13px; background: #eef5f7; color: #2b4557; font-weight: 700; text-align: center; }
 .cqd-actions { margin-top: 22px; text-align: center; }
 .cqd-actions .cqd-primary { min-width: min(100%, 285px); min-height: 56px; }
 .cqd-reopen { margin: 0 0 20px; padding: 14px 18px; border-left: 5px solid #bf7950; border-radius: 11px; background: #fff0e4; color: #70462b; font-weight: 800; }

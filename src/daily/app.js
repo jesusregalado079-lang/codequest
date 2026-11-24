@@ -17,7 +17,7 @@ import { abandonOpen, actOnOpen, addSession, openSession } from '../payday/state
 import { renderPayday } from '../payday/view.js';
 import { lockParent, parentUnlocked, resetParentPin } from './pin.js';
 import {
-  RESET_PHRASE, checkDailyParentPin, createParentState, gradeDailyWork, renderParent, setDailyParentPin,
+  RESET_PHRASE, checkDailyParentPin, createParentState, gradeDailyWork, renderParent, saveSummary, setDailyParentPin,
 } from './parent-view.js';
 
 const app = document.getElementById('app');
@@ -838,7 +838,7 @@ function onClick(event) {
       render();
       return;
     }
-    if (action === 'daily-parent-day') { parentState.selectedDay = button.dataset.day; render(); return; }
+    if (action === 'daily-parent-day') { parentState.selectedDay = button.dataset.day; parentState.saveMessage = ''; render(); return; }
     if (action === 'daily-parent-grade') {
       const key = button.dataset.gradeKey;
       app.querySelectorAll(`[data-grade-key="${key}"]`).forEach((choice) => choice.setAttribute('aria-pressed', String(choice === button)));
@@ -848,6 +848,7 @@ function onClick(event) {
       const choices = {};
       app.querySelectorAll('[data-action="daily-parent-grade"][aria-pressed="true"]').forEach((choice) => { choices[choice.dataset.gradeKey] = choice.dataset.choice; });
       persist((s) => gradeDailyWork(s, button.dataset.week, button.dataset.day, choices, new Date().toISOString()));
+      parentState.saveMessage = saveSummary(store, button.dataset.week, button.dataset.day);
       render();
       return;
     }
