@@ -236,7 +236,7 @@ for (const track of ['standard', 'guided']) {
   assert.equal('breakWeek' in week, false); assert.equal('celebration' in week, false);
   assert.equal(currentWeek(DAILY_WORK, track, '2026-11-22').id, 'week-19');
   for (const date of ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29']) assert.equal(currentWeek(DAILY_WORK, track, date).id, 'week-20');
-  assert.equal(currentWeek(DAILY_WORK, track, '2026-11-30'), null);
+  assert.equal(currentWeek(DAILY_WORK, track, '2026-11-30').id, 'week-21');
   assert.deepEqual(DAYS.map((day) => week.days[day].sheets.map((sheet) => sheet.subject)), SUBJECTS);
   assert.deepEqual(DAYS.map((day) => week.days[day].sheets.map((sheet) => sheet.items.length)), COUNTS[track]);
   const words = track === 'guided' ? ['thanks', 'good', 'forever'] : ['joyful', 'praying', 'thankful', 'circumstances', 'will'];

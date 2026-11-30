@@ -2151,9 +2151,221 @@ const guided20 = Week("week-20", "Week 20", [Sheet("memory-verse", "memory-verse
   ]),
 }, "2026-11-23");
 
+// Week 21 keeps Week 20's teaching, reading, and daily order. Only practice changes.
+const week21Copy = (source) => JSON.parse(JSON.stringify(source));
+const week21Parts = (a, b) => {
+  const at = a - a % 10, bt = b - b % 10;
+  return [at * bt, at * (b % 10), (a % 10) * bt, (a % 10) * (b % 10), a * b];
+};
+const week21BoxNote = (a, b, friday = false) => {
+  const [tl, tr, bl, br, total] = week21Parts(a, b);
+  const at = a - a % 10, bt = b - b % 10;
+  const parts = `${at} × ${bt} = ${tl}, ${at} × ${b % 10} = ${tr}, ${a % 10} × ${bt} = ${bl}, ${a % 10} × ${b % 10} = ${br}; ${tl} + ${tr} + ${bl} + ${br} = ${total}.`;
+  const round = (n) => Math.round(n / 10) * 10;
+  return friday ? `${parts} Estimate: about ${round(a) * round(b)}.` : `Boxes (top left, top right, bottom left, bottom right): ${parts} Estimate: ${a} is close to ${round(a)} and ${b} is close to ${round(b)}, and ${round(a)} × ${round(b)} = ${round(a) * round(b)}.`;
+};
+const week21Hints = (a, b) => {
+  const x = Math.floor(a / 10), y = Math.floor(b / 10), u = a % 10, v = b % 10;
+  return [`${x} × ${y} = ${x * y}, then add 2 zeros.`, `${x} × ${v} = ${x * v}, then add 1 zero.`, `${u} × ${y} = ${u * y}, then add 1 zero.`, `${u} × ${v} = ?`];
+};
+const week21Money = (n) => Number(n.toFixed(2));
+const week21Groups = (sheet) => sheet.items.reduce((groups, item) => {
+  const key = item.id.match(/^\d+/)[0];
+  (groups[key] || (groups[key] = [])).push(item);
+  return groups;
+}, {});
+const week21Replace = (value, oldText, newText) => value.split(oldText).join(newText);
+// Parent-only notes for the older son, in the same style as Week 20's: how the digits work, which wrong answer a
+// boy who typed something else probably gave, and which accepted spellings of the money answer are fine.
+const week21Fix2 = (n) => n.toFixed(2);
+const week21Accept = (n) => {
+  if (Number.isInteger(n)) return ` Accept ${n}, ${n}.0 or ${n}.00.`;
+  return Math.abs(n * 10 - Math.round(n * 10)) < 1e-9 ? ` Accept ${n} or ${week21Fix2(n)}.` : '';
+};
+const week21Dec = (rate) => (rate / 100).toFixed(2);
+const week21Digits = (mult, factor, product) => `${week21Fix2(mult)} × ${factor}: ${Math.round(mult * 100)} × ${factor} = ${Math.round(mult * 100) * factor}; 2 places = ${week21Fix2(product)}.`;
+const week21OlderNote = (item, c) => {
+  const { price, rate, secondRate, type, part, sale, total, final, isDown, isTwoStep } = c;
+  const word = type === 'tax' ? 'tax' : 'tip';
+  const q = item.prompt.split('\n')[0];
+  if (item.kind === 'multiple-choice') {
+    if (/final cost/i.test(q)) return `Asks for the FINAL cost. The sale price (${sale}) is only step 1.`;
+    if (/how much do you save/i.test(q)) return `Asks how much you SAVE. Paying would be ${sale}.`;
+    if (/how much do you pay/i.test(q)) return `Asks what you PAY. Saving would be ${part}.`;
+    if (/how much is the (tax|tip)/i.test(q)) return `Asks for the ${word.toUpperCase()} only. The total would be ${total}.`;
+    return `Asks for the TOTAL${/total with the tip/i.test(q) ? ' with the tip' : ''}. The ${word} alone would be ${part}.`;
+  }
+  const p = item.prompt;
+  const partDigits = week21Digits(rate / 100, price, part);
+  const route2 = /Route 2: What is/.test(p);
+  if (route2) {
+    const pct = isDown ? 100 - rate : 100 + rate;
+    const value = isDown ? sale : total;
+    return `${isDown ? `You pay 100% − ${rate}% = ${pct}%. ` : ''}${pct} × ${price} = ${pct * price}; 2 places = ${week21Fix2(value)}. It must match 1d.${week21Accept(value)}`;
+  }
+  if (/Route 1: What is the total/.test(p)) return `${price} + ${part} = ${total}.${week21Accept(total)}`;
+  if (/Route 1: How much do you pay/.test(p)) return `${price} − ${part} = ${sale}.${week21Accept(sale)}`;
+  if (/Route 1: How much is the tax|Route 1: How much do you save/.test(p)) return `${partDigits}${week21Accept(part)}`;
+  if (isTwoStep && /final cost/i.test(p)) {
+    const taxPart = week21Money(final - sale);
+    const up = (100 + secondRate) / 100;
+    const route = Number.isInteger(sale) ? week21Digits(up, sale, final) : `${week21Fix2(up)} × ${sale} = ${final}.`;
+    return `Tax means up. ${route} Or ${sale} + ${taxPart} = ${final}.`;
+  }
+  if (isTwoStep && /sale price/i.test(p)) return `Off means down. You pay ${100 - rate}%: ${week21Digits((100 - rate) / 100, price, sale)} Or ${price} − ${part}.${week21Accept(sale)}`;
+  if (/how much do you save/i.test(p)) return `${partDigits}${week21Accept(part)} If he types ${sale} he answered what you pay.`;
+  if (/how much is the (tax|tip)/i.test(p)) return `${partDigits}${week21Accept(part)} If he types ${total} he answered the total.`;
+  if (/how much do you pay/i.test(p)) return `Off means down. You pay ${100 - rate}%: ${week21Digits((100 - rate) / 100, price, sale)} Or ${price} − ${part}.${week21Accept(sale)} If he types ${part} he answered how much you save.`;
+  return `${type === 'tip' ? 'Tip means up. ' : ''}${week21Digits((100 + rate) / 100, price, total)} Or ${price} + ${part}.${week21Accept(total)} If he types ${part} he answered the ${word} only.`;
+};
+const week21OlderSpecs = {
+  monday: [
+    [[92, 7, 'camping lantern', 'tax'], [54, 8, 'board game', 'tax'], [73, 9, 'pair of skates', 'tax']],
+    [[64, 16, 'lunch', 'tip'], [96, 35, 'raincoat', 'off'], [46, 8, 'puzzle', 'tax']],
+  ],
+  tuesday: [[[88, 25, 'tablet sleeve', 'off'], [72, 30, 'cap', 'off'], [124, 40, 'pair of cleats', 'off']]],
+  thursday: [
+    [[136, 7, 'camera', 'tax'], [116, 20, 'skateboard', 'off'], [52, 17, 'breakfast', 'tip']],
+    [[86, 25, 'travel bag', 'off', 8], [68, 19, 'meal', 'tip'], [104, 45, 'winter vest', 'off']],
+  ],
+  friday: [
+    [[132, 30, 'art kit', 'off'], [76, 9, 'soccer ball', 'tax'], [148, 15, 'pair of hiking poles', 'off'], [44, 16, 'brunch', 'tip']],
+    [[110, 40, 'travel mug', 'off'], [82, 17, 'snack box', 'tip'], [155, 20, 'rain barrel', 'off', 7]],
+  ],
+};
+const week21Older = week21Copy(standard20);
+week21Older.days.monday.sheets[2] = bible20Monday();
+week21Older.days.tuesday.sheets[1] = codeQuest13();
+week21Older.days.tuesday.sheets[2] = bible20Tuesday();
+week21Older.days.wednesday.sheets[0] = codeQuest13();
+week21Older.days.wednesday.sheets[1] = bible20Wednesday(false);
+week21Older.days.thursday.sheets[2] = bible20Thursday();
+week21Older.days.friday.sheets[2] = bible20Friday(false);
+for (const [day, sheetSpecs] of Object.entries(week21OlderSpecs)) {
+  week21Older.days[day].sheets.filter((s) => ['math', 'word-problems'].includes(s.subject)).forEach((sheet, si) => {
+    Object.values(week21Groups(sheet)).forEach((items, gi) => {
+      if (!items.some((item) => item.kind === 'multiple-choice')) return;
+      const [price, rate, noun, type, secondRate] = sheetSpecs[si][gi];
+      const choiceItem = items.find((item) => item.kind === 'multiple-choice');
+      const oldStory = choiceItem.prompt.split('\n')[0];
+      const oldPrice = Number(/\$(\d+)/.exec(oldStory)[1]);
+      const oldRates = [...oldStory.matchAll(/(\d+)%/g)].map((m) => Number(m[1]));
+      const oldNoun = oldStory.match(/^An? \$\d+ (.+?) (?:has|is)/)[1];
+      const part = week21Money(price * rate / 100);
+      const sale = week21Money(price - part);
+      const total = week21Money(price + part);
+      const final = secondRate == null ? null : week21Money(sale * (1 + secondRate / 100));
+      const isDown = type === 'off';
+      const isTwoStep = secondRate != null;
+      for (const item of items) {
+        if (item.kind === 'fill-blank') continue;
+        item.prompt = week21Replace(item.prompt, `$${oldPrice} ${oldNoun}`, `$${price} ${noun}`);
+        if (/^An \$\d+ [^aeiou]/i.test(item.prompt)) item.prompt = item.prompt.replace(/^An /, 'A ');
+        item.prompt = week21Replace(item.prompt, `${oldRates[0]}%`, `${rate}%`);
+        if (isTwoStep) item.prompt = week21Replace(item.prompt, `${oldRates[1]}%`, `${secondRate}%`);
+        item.prompt = item.prompt.replace(/\ban (17|19)% tip/g, 'a $1% tip');
+        if (item.kind === 'multiple-choice') {
+          const question = item.prompt.split('\n')[0];
+          item.parentNote = week21OlderNote(item, { price, rate, secondRate, type, part, sale, total, final, isDown, isTwoStep });
+          continue;
+        }
+        const route = /Route 2: What is (\d+\.\d+) × \d+/.exec(item.prompt);
+        if (route) item.prompt = item.prompt.replace(route[0], `Route 2: What is ${isDown ? (1 - rate / 100).toFixed(2) : (1 + rate / 100).toFixed(2)} × ${price}`);
+        let answer;
+        if (/final cost/i.test(item.prompt)) answer = final;
+        else if (/how much is the tax|how much is the tip|how much do you save/i.test(item.prompt)) answer = part;
+        else if (/how much do you pay|sale price/i.test(item.prompt)) answer = sale;
+        else if (/Route 2:/.test(item.prompt)) answer = isDown ? sale : total;
+        else if (/total/i.test(item.prompt)) answer = total;
+        else throw new Error(`Unknown Week 21 money item: ${item.prompt}`);
+        item.answer = answer;
+        item.parentNote = week21OlderNote(item, { price, rate, secondRate, type, part, sale, total, final, isDown, isTwoStep });
+      }
+    });
+  });
+}
+const standard21 = Week('week-21', 'Week 21', standard20.weekItems, week21Older.days, '2026-11-30');
+
+const week21Guided = week21Copy(guided20);
+week21Guided.days.monday.sheets[2] = bible20Monday();
+week21Guided.days.tuesday.sheets[1] = codeQuest13();
+week21Guided.days.tuesday.sheets[2] = bible20Tuesday();
+week21Guided.days.wednesday.sheets[0] = codeQuest13();
+week21Guided.days.wednesday.sheets[1] = bible20Wednesday(true);
+week21Guided.days.thursday.sheets[2] = bible20Thursday();
+week21Guided.days.friday.sheets[2] = bible20Friday(true);
+const week21GuidedMath = {
+  monday: { facts: [[10, 30], [20, 4]], boxes: [[12, 17], [14, 23], [21, 18]] },
+  tuesday: { facts: [[60, 20], [50, 6]], boxes: [[26, 37], [34, 29], [42, 35]] },
+  thursday: { facts: [[80, 7], [60, 40]], boxes: [[57, 34], [68, 27], [83, 46]] },
+  friday: { facts: [[60, 70], [70, 80]], boxes: [[38, 26], [46, 29], [59, 36], [68, 47]] },
+};
+for (const [day, spec] of Object.entries(week21GuidedMath)) {
+  const sheet = week21Guided.days[day].sheets[0];
+  [...spec.facts, ...spec.boxes].forEach(([a, b], index) => {
+    const item = sheet.items[index];
+    item.prompt = item.prompt.replace(/^\d+ × \d+/, `${a} × ${b}`);
+    if (item.kind === 'box') {
+      const hints = day === 'monday' ? week21Hints(a, b) : undefined;
+      Object.assign(item, box(item.id, item.prompt, a, b, item.box.mode, week21BoxNote(a, b), hints));
+    } else {
+      item.answer = a * b;
+      item.parentNote = `${a / 10} × ${b / 10 === Math.floor(b / 10) && b % 10 === 0 ? b / 10 : b} = ${(a / 10) * (b % 10 === 0 ? b / 10 : b)}, then add ${b % 10 === 0 ? 2 : 1} zero${b % 10 === 0 ? 's' : ''}: ${a * b}. Single fact. INTENTIONAL REPEAT of multiplying by tens.`;
+    }
+    if (day === 'friday' && index >= 2) item.parentNote = week21BoxNote(a, b, true);
+  });
+}
+// Each story contains its own source numbers; follow-up items inherit the first item's result.
+const week21Stories = {
+  monday: [
+    ['A library has 12 rows of shelves. Each row has 17 shelves. What do you need to do?', 12, 17],
+    ['Ruth has 5 bags. Each bag has 26 shells. How many shells in all?', 5, 26],
+    ['Talia has 361 tiles. She uses 126 tiles for a mosaic. How many tiles does Talia have left?', 361, 126],
+    ['Vera has 156 postcards. She gets 78 more postcards. What do you need to do?', 156, 78],
+    ['Wade has 4 trays. Each tray has 126 seeds. How many seeds in all?', 4, 126],
+  ],
+  thursday: [
+    ['A market has 16 crates. Each crate has 24 oranges. What do you need to do?', 16, 24],
+    ['Yara has 6 trays. Each tray has 37 ribbons. How many ribbons in all?', 6, 37],
+    ['Zane has 643 tokens. He gives 258 tokens away. How many tokens does Zane have left?', 643, 258],
+    ['Nadia has 184 tickets. She earns 69 more tickets. What do you need to do?', 184, 69],
+    ['Xavi has 3 jars. Each jar has 142 pebbles. How many pebbles in all?', 3, 142],
+  ],
+  friday: [
+    ['A cafe packs 17 boxes. Each box has 13 muffins. What do you need to do?', 17, 13],
+    ['Lina has 7 bags. Each bag has 42 badges. How many badges in all?', 7, 42],
+    ['Quinn has 562 credits. She spends 187 credits. How many credits does Quinn have left?', 562, 187],
+    ['Soren has 268 stickers. He gets 75 more stickers. What do you need to do?', 268, 75],
+    ['Uma has 2 shelves. Each shelf has 326 pins. How many pins in all?', 2, 326],
+  ],
+};
+for (const [day, specs] of Object.entries(week21Stories)) {
+  const sheet = week21Guided.days[day].sheets[1];
+  if (day === 'thursday') { sheet.id = 'market-stories'; sheet.title = 'Market Stories'; }
+  Object.values(week21Groups(sheet)).forEach((items, index) => {
+    const [story, a, b] = specs[index];
+    const operation = index === 2 ? '-' : index === 3 ? '+' : '×';
+    const result = operation === '-' ? a - b : operation === '+' ? a + b : a * b;
+    const first = items[0];
+    if (first.kind === 'multiple-choice') first.prompt = story;
+    else first.prompt = story;
+    const note = operation === '×' && index === 0 ? `${a} × ${b} = ${result}. ${week21BoxNote(a, b)} ${day === 'monday' ? 'INTENTIONAL REPEAT (Math problem 3 today): he needs to see it more than once.' : ''}` : operation === '×' && index === 4 ? `${a} × ${b} = ${result}. Break apart: ${a} × ${b - b % 100} = ${a * (b - b % 100)}, ${a} × ${b % 100 - b % 10} = ${a * (b % 100 - b % 10)}, ${a} × ${b % 10} = ${a * (b % 10)}; ${a * (b - b % 100)} + ${a * (b % 100 - b % 10)} + ${a * (b % 10)} = ${result}. INTENTIONAL REPEAT of last week’s skill (new numbers).` : operation === '×' ? `${a} × ${b} = ${result}. Break apart: ${a} × ${b - b % 10} = ${a * (b - b % 10)}, ${a} × ${b % 10} = ${a * (b % 10)}; ${a * (b - b % 10)} + ${a * (b % 10)} = ${result}.` : `${a} ${operation} ${b} = ${result}. ${operation === '+' ? 'This one carries.' : 'Take away.'}`;
+    for (const item of items) {
+      if (item.kind === 'numeric') { item.answer = result; item.parentNote = note.replace(/(\d+) - (\d+)/, '$1 − $2'); }
+      else if (item.kind === 'multiple-choice') item.parentNote = operation === '+' ? 'Gets or earns more means add.' : 'Equal groups means multiply.';
+    }
+    if (items.length > 1) {
+      const follow = items[1];
+      const unit = day === 'monday' ? ['shelves', '', '', 'postcards'][index] : day === 'thursday' ? ['oranges', '', '', 'tickets'][index] : ['muffins', '', '', 'stickers'][index];
+      follow.prompt = index === 3 ? `How many ${unit} does ${story.split(' has ')[0]} have now?` : `How many ${unit} in all?`;
+    }
+  });
+}
+const guided21 = Week('week-21', 'Week 21', guided20.weekItems, week21Guided.days, '2026-11-30');
+
 export const DAILY_WORK = deepFreeze({
-  guided: { weeks: { 'week-11': guided, 'week-12': guided12, 'week-13': guided13, 'week-14': guided14, 'week-15': guided15, 'week-16': guided16, 'week-17': guided17, 'week-18': guided18, 'week-19': guided19, 'week-20': guided20 } },
-  standard: { weeks: { 'week-11': standard, 'week-12': standard12, 'week-13': standard13, 'week-14': standard14, 'week-15': standard15, 'week-16': standard16, 'week-17': standard17, 'week-18': standard18, 'week-19': standard19, 'week-20': standard20 } },
+  guided: { weeks: { 'week-11': guided, 'week-12': guided12, 'week-13': guided13, 'week-14': guided14, 'week-15': guided15, 'week-16': guided16, 'week-17': guided17, 'week-18': guided18, 'week-19': guided19, 'week-20': guided20, 'week-21': guided21 } },
+  standard: { weeks: { 'week-11': standard, 'week-12': standard12, 'week-13': standard13, 'week-14': standard14, 'week-15': standard15, 'week-16': standard16, 'week-17': standard17, 'week-18': standard18, 'week-19': standard19, 'week-20': standard20, 'week-21': standard21 } },
 });
 
 export function getWeek(track, weekId) {

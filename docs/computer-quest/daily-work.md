@@ -208,6 +208,9 @@ From the local Week 20 plan and final Joseph Bible Reading wording. guided20 / s
 - Verses differ: Psalm 107:1 (NLT) for the younger son and 1 Thessalonians 5:16-18 (NLT) for the older son.
 - Parent notes retain intentional repeat details; kid pages hide them.
 
+## 2k. Week 21, 2026-11-30
+Week 21 reviews Week 20 with all-new Math and Word Problems questions. Both boys keep the same teaching text, worked examples, Bible Reading, memory verses, and Tuesday/Wednesday CodeQuest days. The younger son's Thursday Word Problems sheet is now "Market Stories" (`market-stories`). Monday box hints keep the method visible without giving away any box answer.
+
 ## 3. Content data shape (per profile)
 ```
 DailyWorkContent = {
