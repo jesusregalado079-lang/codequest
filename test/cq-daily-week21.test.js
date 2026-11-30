@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { DAILY_WORK } from '../src/cq/daily-work/content.js';
 import { currentWeek } from '../src/cq/daily-work/schedule.js';
-import { renderSheetArticle } from '../src/daily/sheet-view.js';
+import { renderSheetArticle, weekVerse } from '../src/daily/sheet-view.js';
 import { gradeSuggestion } from '../src/daily/parent-view.js';
 
 const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
@@ -153,7 +153,25 @@ const checkYounger = (sheet, day) => {
 for (const track of ['standard', 'guided']) {
   const old = DAILY_WORK[track].weeks['week-20'], week = DAILY_WORK[track].weeks['week-21'];
   assert.equal(week.id, 'week-21'); assert.equal(week.label, 'Week 21'); assert.equal(week.assignedWeekOf, '2026-11-30');
-  assert.deepEqual(clone(week.weekItems), clone(old.weekItems));
+  // New memory verses for Week 21 (Jesse picked them 11/29): exact NLT wording, one blank per key word, citation shown.
+  const VERSE = {
+    guided: { citation: 'Luke 2:11 (NLT)', words: ['Savior', 'born', 'Bethlehem'], text: 'The Savior\u2014yes, the Messiah, the Lord\u2014has been born today in Bethlehem, the city of David!' },
+    standard: { citation: 'John 3:16 (NLT)', words: ['loved', 'gave', 'believes', 'perish', 'eternal'], text: 'For this is how God loved the world: He gave his one and only Son, so that everyone who believes in him will not perish but have eternal life.' },
+  }[track];
+  assert.equal(week.weekItems.length, 1);
+  const verse21 = week.weekItems[0];
+  assert.equal(verse21.id, 'memory-verse'); assert.equal(verse21.subject, 'memory-verse'); assert.equal(verse21.title, 'Memory Verse');
+  assert.equal(verse21.citation, VERSE.citation); assert.equal(verse21.items.length, 1);
+  assert.equal(verse21.items[0].kind, 'fill-blank'); assert.equal(verse21.items[0].id, 'verse');
+  assert.equal(verse21.items[0].prompt.split('___').length - 1, VERSE.words.length);
+  assert.deepEqual(verse21.items[0].wordBank, VERSE.words); assert.deepEqual(verse21.items[0].answer, VERSE.words);
+  assert.notDeepEqual(clone(week.weekItems), clone(old.weekItems), 'Week 21 must not repeat last week\'s verse');
+  // Rebuilding the blanks from the answers gives the full verse exactly.
+  assert.equal(verse21.items[0].prompt.split('___').reduce((out, part, i) => out + (i ? VERSE.words[i - 1] : '') + part, ''), VERSE.text);
+  const card = weekVerse(week);
+  assert.equal(card.citation, VERSE.citation);
+  assert.equal(card.html.replace(/<[^>]+>/g, ''), VERSE.text);
+  assert.equal(card.html.includes('___'), false);
   for (let date = 23; date <= 29; date++) assert.equal(currentWeek(DAILY_WORK, track, `2026-11-${date}`).id, 'week-20');
   for (let date = 30; date <= 36; date++) assert.equal(currentWeek(DAILY_WORK, track, date === 30 ? '2026-11-30' : `2026-12-0${date - 30}`).id, 'week-21');
   for (const day of days) {

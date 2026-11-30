@@ -2284,7 +2284,12 @@ for (const [day, sheetSpecs] of Object.entries(week21OlderSpecs)) {
     });
   });
 }
-const standard21 = Week('week-21', 'Week 21', standard20.weekItems, week21Older.days, '2026-11-30');
+// Week 21 memory verses (Jesse chose them 11/29, the boys finished Week 20's verses): exact NLT wording, one blank per
+// key word, the word bank is the answers in blank order like every earlier verse.
+const week21Verse = (prompt, words, citation) => [Sheet("memory-verse", "memory-verse", "Memory Verse", null, null, [
+  Item("verse", "fill-blank", prompt, { wordBank: words.slice(), answer: words.slice() }),
+], { citation })];
+const standard21 = Week('week-21', 'Week 21', week21Verse("For this is how God ___ the world: He ___ his one and only Son, so that everyone who ___ in him will not ___ but have ___ life.", ['loved', 'gave', 'believes', 'perish', 'eternal'], 'John 3:16 (NLT)'), week21Older.days, '2026-11-30');
 
 const week21Guided = week21Copy(guided20);
 week21Guided.days.monday.sheets[2] = bible20Monday();
@@ -2361,7 +2366,7 @@ for (const [day, specs] of Object.entries(week21Stories)) {
     }
   });
 }
-const guided21 = Week('week-21', 'Week 21', guided20.weekItems, week21Guided.days, '2026-11-30');
+const guided21 = Week('week-21', 'Week 21', week21Verse("The ___—yes, the Messiah, the Lord—has been ___ today in ___, the city of David!", ['Savior', 'born', 'Bethlehem'], 'Luke 2:11 (NLT)'), week21Guided.days, '2026-11-30');
 
 export const DAILY_WORK = deepFreeze({
   guided: { weeks: { 'week-11': guided, 'week-12': guided12, 'week-13': guided13, 'week-14': guided14, 'week-15': guided15, 'week-16': guided16, 'week-17': guided17, 'week-18': guided18, 'week-19': guided19, 'week-20': guided20, 'week-21': guided21 } },

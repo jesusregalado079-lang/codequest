@@ -209,7 +209,7 @@ From the local Week 20 plan and final Joseph Bible Reading wording. guided20 / s
 - Parent notes retain intentional repeat details; kid pages hide them.
 
 ## 2k. Week 21, 2026-11-30
-Week 21 reviews Week 20 with all-new Math and Word Problems questions. Both boys keep the same teaching text, worked examples, Bible Reading, memory verses, and Tuesday/Wednesday CodeQuest days. The younger son's Thursday Word Problems sheet is now "Market Stories" (`market-stories`). Monday box hints keep the method visible without giving away any box answer.
+Week 21 reviews Week 20 with all-new Math and Word Problems questions. Both boys keep the same teaching text, worked examples, Bible Reading (Joseph, Genesis 41-45, five days) and Tuesday/Wednesday CodeQuest days. The boys finished Week 20's verses, so Week 21 has new memory verses chosen by Jesse (exact NLT wording): Luke 2:11 for the younger son (3 blanks) and John 3:16 for the older son (5 blanks). The current NLT reads "For this is how God loved the world: He gave his one and only Son...", not the "For God so loved the world that he gave" wording of other translations. Parent notes on the older son's problems keep Week 20's style: how the digits work, the wrong answer a boy may have given, and which spellings of a money answer are fine. The younger son's Thursday Word Problems sheet is now "Market Stories" (`market-stories`). Monday box hints keep the method visible without giving away any box answer.
 
 ## 3. Content data shape (per profile)
 ```
