@@ -174,6 +174,7 @@ for (const track of ['standard', 'guided']) {
   assert.equal(card.html.includes('___'), false);
   for (let date = 23; date <= 29; date++) assert.equal(currentWeek(DAILY_WORK, track, `2026-11-${date}`).id, 'week-20');
   for (let date = 30; date <= 36; date++) assert.equal(currentWeek(DAILY_WORK, track, date === 30 ? '2026-11-30' : `2026-12-0${date - 30}`).id, 'week-21');
+  assert.equal(currentWeek(DAILY_WORK, track, '2026-12-07').id, 'week-22');
   for (const day of days) {
     const sheets = week.days[day].sheets, oldSheets = old.days[day].sheets;
     assert.deepEqual(sheets.map((s) => s.id), oldSheets.map((s) => s.id === 'thanksgiving-stories' ? 'market-stories' : s.id));
