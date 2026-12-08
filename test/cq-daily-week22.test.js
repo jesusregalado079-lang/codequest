@@ -166,8 +166,8 @@ for (const track of ['standard', 'guided']) {
   for (let d = 7; d <= 13; d++) assert.equal(currentWeek(DAILY_WORK, track, `2026-12-${String(d).padStart(2, '0')}`).id, 'week-22');
   for (let d = 30; d <= 36; d++) assert.equal(currentWeek(DAILY_WORK, track, d === 30 ? '2026-11-30' : `2026-12-0${d - 30}`).id, 'week-21');
   const verse = track === 'standard'
-    ? { text: 'The Savior—yes, the Messiah, the Lord—has been born today in Bethlehem, the city of David!', words: ['Savior', 'Messiah', 'Lord', 'born', 'Bethlehem'], citation: 'Luke 2:11 (NLT)' }
-    : { text: 'For a child is born to us, a son is given to us.', words: ['child', 'son', 'given'], citation: 'Isaiah 9:6 (NLT)' };
+    ? { text: 'For a child is born to us, a son is given to us. The government will rest on his shoulders. And he will be called: Wonderful Counselor, Mighty God, Everlasting Father, Prince of Peace.', words: ['child', 'son', 'given', 'government', 'shoulders', 'Wonderful', 'Mighty', 'Everlasting', 'Peace'], citation: 'Isaiah 9:6 (NLT)' }
+    : { text: 'Seek the Kingdom of God above all else, and live righteously, and he will give you everything you need.', words: ['Seek', 'Kingdom', 'above', 'righteously', 'give', 'everything', 'need'], citation: 'Matthew 6:33 (NLT)' };
   assert.equal(week.weekItems.length, 1);
   assert.deepEqual(week.weekItems[0].items[0].wordBank, verse.words);
   assert.deepEqual(week.weekItems[0].items[0].answer, verse.words);
