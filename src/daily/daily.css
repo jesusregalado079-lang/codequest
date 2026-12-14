@@ -1327,6 +1327,11 @@ button.cqd-month-cell.is-today:active { box-shadow: 0 2px 0 var(--season-ink); }
 .cqd-save-alert-copy strong, .cqd-save-alert-copy span { display: block; }
 .cqd-save-alert-copy strong { font-weight: 900; }
 .cqd-save-alert[hidden] { display: none; }
+/* Full-screen "this page is out of date" cover: an old tab must not keep being used (see store.js contentLevel). */
+.cqd-stale-alert { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; box-sizing: border-box; text-align: center; background: #fff; color: #202020; font-size: 1.1rem; line-height: 1.4; }
+.cqd-stale-alert strong { font-size: 1.5rem; font-weight: 900; }
+.cqd-stale-alert button { min-height: 48px; padding: 0 28px; font-size: 1.1rem; }
+.cqd-stale-alert[hidden] { display: none; }
 body:has(.cqd-save-alert:not([hidden])) #app { padding-bottom: calc(220px + env(safe-area-inset-bottom, 0px)); }
 
 /* "Show me the blocks": the demo stays closed until he asks (help 'demand'). Big, calm, obviously a button. */

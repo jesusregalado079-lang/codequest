@@ -217,16 +217,14 @@ function showStaleAlert() {
   if (!alert) {
     alert = document.createElement('div');
     alert.id = 'cqd-stale-alert';
-    alert.className = 'cqd-save-alert';
+    alert.className = 'cqd-stale-alert';
     alert.setAttribute('role', 'alertdialog');
     alert.setAttribute('aria-modal', 'true');
-    alert.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1rem;padding:2rem;text-align:center;background:#fff;color:#202020;';
     alert.innerHTML = '<strong>This page is out of date.</strong><span>Close it and open Daily Work again so nothing gets lost.</span><button type="button" class="cqd-button cqd-primary">Reload</button>';
     alert.querySelector('button').addEventListener('click', () => location.reload());
     document.body.appendChild(alert);
   }
   alert.hidden = savedContentLevel() <= CONTENT_LEVEL;
-  alert.style.display = alert.hidden ? 'none' : 'flex';
   return !alert.hidden;
 }
 
