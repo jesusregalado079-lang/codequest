@@ -154,6 +154,19 @@ function pinResetNotice(store, now = Date.now()) {
   return `<p class="cqd-pin-notice" role="status">⚠️ The grown-up PIN was reset on ${esc(resets.map((time) => new Date(time).toLocaleString()).join(', '))}. If that was not you, someone else may have changed it.</p>`;
 }
 
+function recoveryNotice(store, now = Date.now()) {
+  const recent = (Array.isArray(store.recoveries) ? store.recoveries : []).filter((entry) => {
+    const time = Date.parse(entry?.at);
+    return Number.isFinite(time) && time <= now && now - time <= 30 * 86400000 && Array.isArray(entry.weeks);
+  });
+  if (!recent.length) return '';
+  const entry = recent[recent.length - 1];
+  const weeks = entry.weeks.map((id) => `Week ${String(id).replace(/^week-/, '')}`).join(', ');
+  return `<p class="cqd-pin-notice" role="status">Saved answers for ${esc(weeks)} were restored from this iPad's backup copy on ${esc(new Date(entry.at).toLocaleString())}. An old copy of the page had erased them.</p>`;
+}
+
+function parentNotices(store, now) { return pinResetNotice(store, now) + recoveryNotice(store, now); }
+
 function pinGateHtml(store, state) {
   if (state.resetting) return resetGateHtml(state);
   if (!hasParentPin(store)) {
@@ -250,14 +263,14 @@ export function suggestedDay(store, week, todayIso) {
 
 function checkWorkHtml(store, state, todayIso, content, now = Date.now()) {
   const week = currentWeek(content, store.track, todayIso);
-  if (!week) return `${pinResetNotice(store, now)}<section class="cqd-empty"><h1>No Daily Work yet</h1></section>${store.track === 'guided' ? `<section class="cqd-parent">${paydaySummaryHtml(store.payday)}</section>` : ''}`;
+  if (!week) return `${parentNotices(store, now)}<section class="cqd-empty"><h1>No Daily Work yet</h1></section>${store.track === 'guided' ? `<section class="cqd-parent">${paydaySummaryHtml(store.payday)}</section>` : ''}`;
   const showPayday = store.track === 'guided' && state.selectedDay === 'payday';
   const selectedDay = showPayday ? 'payday' : DAY_KEYS.includes(state.selectedDay) ? state.selectedDay : suggestedDay(store, week, todayIso);
   state.selectedDay = selectedDay;
   // The Payday Helper checks itself, so its tab is a read-only summary: no sheets, no Save button.
   if (showPayday) {
     return `<section class="cqd-parent"><header class="cqd-calendar-head"><span class="cqd-eyebrow">PARENT MODE · ${esc(week.label.toUpperCase())}</span><h1>Check work</h1></header>
-    ${pinResetNotice(store, now)}${trackerHtml(store, week, selectedDay)}
+    ${parentNotices(store, now)}${trackerHtml(store, week, selectedDay)}
     ${paydaySummaryHtml(store.payday)}</section>`;
   }
   const sheets = sheetsForDay(week, selectedDay);
@@ -266,7 +279,7 @@ function checkWorkHtml(store, state, todayIso, content, now = Date.now()) {
   const emptyHint = dayStatus(saved, sheets) === 'not-started' && others.length
     ? `<div class="cqd-empty-hint"><span>Nothing is saved for ${dayName(selectedDay)} yet. Work is saved for:</span><span class="cqd-empty-hint-days">${others.map((row) => `<button type="button" class="cqd-empty-day" data-action="daily-parent-day" data-day="${row.dayKey}">${dayName(row.dayKey)}</button>`).join(' ')}</span></div>` : '';
   return `<section class="cqd-parent"><header class="cqd-calendar-head"><span class="cqd-eyebrow">PARENT MODE · ${esc(week.label.toUpperCase())}</span><h1>Check work</h1></header>
-    ${pinResetNotice(store, now)}${trackerHtml(store, week, selectedDay)}
+    ${parentNotices(store, now)}${trackerHtml(store, week, selectedDay)}
     <p class="cqd-muted">${saved.submittedAt ? `Submitted ${esc(new Date(saved.submittedAt).toLocaleString())}` : 'Not submitted yet. You can still check any item.'}</p>
     ${emptyHint}
     ${sheets.length ? sheets.map((sheet) => `<article class="cqd-sheet cqd-check-sheet"><h3>${esc(sheet.title)}</h3><ol class="cqd-check-items">${sheet.items.map((item) => checkedItemHtml(sheet, item, storedItem(saved, sheet.id, item.id))).join('')}</ol></article>`).join('') : '<p class="cqd-muted">No work for this day.</p>'}
@@ -280,5 +293,5 @@ export function renderParent(store, state, todayIso, now = Date.now(), content =
   const switchHtml = `<div class="cqd-chore-parent-switch" role="group" aria-label="Parent Mode view">
     <button type="button" data-action="chores-view-work" aria-label="Check work" aria-pressed="${state.view !== 'chores'}">Check work</button>
     <button type="button" data-action="chores-view-chores" aria-label="Chores${count ? `, ${count} to check` : ''}" aria-pressed="${state.view === 'chores'}">Chores${count ? ` <span class="cqd-chore-parent-badge">${count} to check</span>` : ''}</button></div>`;
-  return `${switchHtml}${state.view === 'chores' ? `${pinResetNotice(store, now)}${renderChoresParent(store, state, todayIso)}` : checkWorkHtml(store, state, todayIso, content, now)}`;
+  return `${switchHtml}${state.view === 'chores' ? `${parentNotices(store, now)}${renderChoresParent(store, state, todayIso)}` : checkWorkHtml(store, state, todayIso, content, now)}`;
 }

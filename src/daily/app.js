@@ -1,7 +1,8 @@
+import { CONTENT_LEVEL } from '../cq/daily-work/state.js';
 import { DAILY_WORK } from '../cq/daily-work/content.js';
 import { currentWeek } from '../cq/daily-work/schedule.js';
 import { itemMeta, storedDay } from '../cq/daily-work/daily-work-ui.js';
-import { MAX_SCRATCH_CHARS, blockFillFor, celebrationSeen, choresOf, commit, drawingFor, historyFor, load, markCelebrationSeen, refreshed, saveDrawing, scratchDrawingKey, setBlockFill, snapshotHistory, withChores, withTrack } from './store.js';
+import { MAX_SCRATCH_CHARS, blockFillFor, celebrationSeen, choresOf, commit, drawingFor, historyFor, load, markCelebrationSeen, refreshed, saveDrawing, savedContentLevel, scratchDrawingKey, setBlockFill, snapshotHistory, withChores, withTrack } from './store.js';
 import { addCustomJob, addEntry, addSavingsUse, confirmDay, confirmWeek, exportChores, importChores, monthKey, monthPageEditable, parseMoneyInput, payWeek, removeCustomJob, removeEntry, removeSavingsUse, reopenWeek, saveMonthPage, saveWeekMath, setEntryPrice, setEntryStatus, setJobActive, setJobPrice, setSavingsStatus, weekDates, weekMathEditable, weekMonday } from './chores.js';
 import { renderChores } from './chores-view.js';
 import { choreSheetBounds, renderChoreSheet } from './chores-sheet-view.js';
@@ -211,10 +212,28 @@ function showSaveAlert() {
   alert.hidden = saveOk;
 }
 
+function showStaleAlert() {
+  let alert = document.getElementById('cqd-stale-alert');
+  if (!alert) {
+    alert = document.createElement('div');
+    alert.id = 'cqd-stale-alert';
+    alert.className = 'cqd-save-alert';
+    alert.setAttribute('role', 'alertdialog');
+    alert.setAttribute('aria-modal', 'true');
+    alert.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1rem;padding:2rem;text-align:center;background:#fff;color:#202020;';
+    alert.innerHTML = '<strong>This page is out of date.</strong><span>Close it and open Daily Work again so nothing gets lost.</span><button type="button" class="cqd-button cqd-primary">Reload</button>';
+    alert.querySelector('button').addEventListener('click', () => location.reload());
+    document.body.appendChild(alert);
+  }
+  alert.hidden = savedContentLevel() <= CONTENT_LEVEL;
+  alert.style.display = alert.hidden ? 'none' : 'flex';
+  return !alert.hidden;
+}
+
 function persist(change, options) {
   const result = commit(store, change, options);
   store = result.store;
-  if (result.core) { saveOk = result.core.ok; showSaveAlert(); }
+  if (result.core) { saveOk = result.core.ok; if (result.core.stale) showStaleAlert(); else showSaveAlert(); }
 }
 
 // Pulls in answers another tab saved since this one loaded (never replacing unsaved ones).
@@ -953,9 +972,10 @@ function refreshScreen() {
 window.addEventListener('storage', refreshScreen);
 window.addEventListener('pageshow', (event) => { if (event.persisted) refreshScreen(); });
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') refreshScreen();
+  if (document.visibilityState === 'visible') { showStaleAlert(); refreshScreen(); }
   else if (!saveOk) persist((s) => s); // one more try to save anything typed while storage was full
 });
+showStaleAlert();
 // Ask Safari not to clear this site's saved answers when the iPad is short on space (best effort).
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch { /* optional */ }
 

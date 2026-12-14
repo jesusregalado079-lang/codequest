@@ -3,13 +3,18 @@
 // on a different device entirely) but so opening the PC app's own pages on the same iPad browser,
 // if that ever happens, never reads or writes the wrong blob. This is a small, standalone store: no
 // profiles, no gear, no lessons — just which boy's content this iPad shows, the parent PIN, the
-// dailyWork answer state (reusing state.js unchanged), and each sheet's saved drawing.
-import { emptyDailyWorkState, normalizeDailyWork } from '../cq/daily-work/state.js';
+// dailyWork answer state (using state.js normalization), and each sheet's saved drawing.
+import { CONTENT_LEVEL, emptyDailyWorkState, normalizeDailyWork } from '../cq/daily-work/state.js';
 import { isValidDay, isValidIso } from '../cq/iso.js';
 import { emptyPayday, normalizePayday } from '../payday/state.js';
 import { emptyChores, normalizeChores } from './chores.js';
 
 const KEY = 'codequest-daily-v1';
+export const BACKUP_KEY = 'codequest-daily-backup-v1';
+const level = (value) => Number.isInteger(value) && value >= 0 ? value : 0;
+export function savedContentLevel() {
+  try { return level(JSON.parse(localStorage.getItem(KEY))?.contentLevel); } catch { return 0; }
+}
 // Drawings live under their own key. Answers (KEY) are small and must ALWAYS save; ink is big scratch
 // work and best-effort. localStorage's ~5MB is shared per origin (Safari counts UTF-16, so roughly half
 // that in characters), so ink is budgeted and is the first thing dropped when space runs out.
@@ -73,7 +78,7 @@ function normalizeDrawings(value) {
 
 // A day's status, snapshotted under its real calendar date the moment it was last computed from
 // LIVE content — independent of `dailyWork`, and deliberately not read through state.js's
-// normalizeDailyWork(), which drops any stored week whose id isn't in the CURRENT content.js
+// normalizeDailyWork(), which drops older stored weeks absent from CURRENT content.js
 // (content genuinely gets replaced month to month, see doc §0a "Calendar history"). Without this
 // separate snapshot, "go back and see what they did" would silently break the moment a month's
 // content rotates out, since the underlying per-item answers for that week get garbage-collected
@@ -182,6 +187,13 @@ export function markCelebrationSeen(store, track, id, nowIso) {
   return { ...store, celebrationsSeen: { ...normalizeCelebrationsSeen(store.celebrationsSeen), [key]: nowIso } };
 }
 
+function normalizeRecoveries(value) {
+  if (!Array.isArray(value)) return [];
+  return value.filter((entry) => entry && typeof entry === 'object' && isValidIsoStamp(entry.at) && Array.isArray(entry.weeks))
+    .map((entry) => ({ at: entry.at, weeks: [...new Set(entry.weeks.filter((id) => typeof id === 'string' && /^week-\d+$/.test(id)))].slice(0, 8) }))
+    .filter((entry) => entry.weeks.length).slice(-5);
+}
+
 function normalize(value, { ink = true } = {}) {
   const s = object(value);
   const dailyWork = normalizeDailyWork(s.dailyWork);
@@ -212,16 +224,13 @@ function normalize(value, { ink = true } = {}) {
     history: normalizeHistory(s.history),
     blockFills: normalizeBlockFills(s.blockFills),
     payday: normalizePayday(s.payday),
+    ...(Object.prototype.hasOwnProperty.call(s, 'contentLevel') ? { contentLevel: level(s.contentLevel) } : {}),
+    ...(Object.prototype.hasOwnProperty.call(s, 'recoveries') ? { recoveries: normalizeRecoveries(s.recoveries) } : {}),
     // Keep the exact legacy empty-store shape until a celebration has actually been recorded.
     ...(Object.prototype.hasOwnProperty.call(s, 'celebrationsSeen') ? { celebrationsSeen: normalizeCelebrationsSeen(s.celebrationsSeen) } : {}),
     // Same rule for chores: an iPad that has never logged one keeps the exact legacy store shape.
     ...(Object.prototype.hasOwnProperty.call(s, 'chores') ? { chores: normalizeChores(s.chores) } : {}),
   };
-}
-
-function coreJson(store) {
-  const { drawings, ...core } = normalize(store, { ink: false });
-  return JSON.stringify(core);
 }
 
 // localStorage writes can throw (storage full, blocked, private mode). Nothing in here lets that escape:
@@ -230,13 +239,52 @@ function trySet(key, json) {
   try { localStorage.setItem(key, json); return true; } catch { return false; }
 }
 
-function readCore() {
+function readBackup() {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY));
-    return raw === null ? null : normalize(raw, { ink: false });
-  } catch {
-    return null;
+    const raw = JSON.parse(localStorage.getItem(BACKUP_KEY));
+    return raw && typeof raw === 'object' && isValidIsoStamp(raw.savedAt)
+      ? normalizeDailyWork(raw.dailyWork) : null;
+  } catch { return null; }
+}
+
+function mergeBackup(main) {
+  const backup = readBackup();
+  if (!backup) return main;
+  const core = main || normalize(null, { ink: false });
+  const weeks = core.dailyWork.weeks;
+  const repaired = new Set();
+  for (const [weekId, backupWeek] of Object.entries(backup.weeks)) {
+    if (!Object.prototype.hasOwnProperty.call(weeks, weekId)) {
+      weeks[weekId] = backupWeek; repaired.add(weekId); continue;
+    }
+    const days = weeks[weekId].days;
+    for (const [dayKey, backupDay] of Object.entries(backupWeek.days)) {
+      if (!Object.prototype.hasOwnProperty.call(days, dayKey)) {
+        days[dayKey] = backupDay; repaired.add(weekId); continue;
+      }
+      const sheets = days[dayKey].sheets;
+      for (const [sheetId, backupSheet] of Object.entries(backupDay.sheets)) {
+        if (!Object.prototype.hasOwnProperty.call(sheets, sheetId)) {
+          sheets[sheetId] = backupSheet; repaired.add(weekId); continue;
+        }
+        const items = sheets[sheetId].items;
+        for (const [itemId, backupItem] of Object.entries(backupSheet.items)) {
+          if (!Object.prototype.hasOwnProperty.call(items, itemId)) {
+            items[itemId] = backupItem; repaired.add(weekId);
+          }
+        }
+      }
+    }
   }
+  if (repaired.size) core.recoveries = normalizeRecoveries([...(core.recoveries || []),
+    { at: new Date().toISOString(), weeks: [...repaired] }]);
+  return main || repaired.size ? core : null;
+}
+
+export function readCore() {
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { /* unreadable main */ }
+  return mergeBackup(raw === null ? null : normalize(raw, { ink: false }));
 }
 
 function readInk() {
@@ -296,21 +344,34 @@ function fitInk(drawings, keep) {
 // so it should always fit. If storage is full, the saved drawings are dropped to make room (answers
 // matter more than scratch work) and the write is retried once. Never throws.
 export function saveCore(store) {
-  const json = coreJson(store);
-  if (trySet(KEY, json)) return { ok: true, evictedInk: false };
-  try { localStorage.removeItem(INK_KEY); } catch { /* nothing more to free */ }
-  return { ok: trySet(KEY, json), evictedInk: true };
+  if (savedContentLevel() > CONTENT_LEVEL) return { ok: false, stale: true, evictedInk: false };
+  const normalized = normalize({ ...store, contentLevel: Math.max(CONTENT_LEVEL, savedContentLevel()) }, { ink: false });
+  const { drawings, ...core } = normalized;
+  const json = JSON.stringify(core);
+  let evictedInk = false;
+  let ok = trySet(KEY, json);
+  if (!ok) {
+    try { localStorage.removeItem(INK_KEY); } catch { /* nothing more to free */ }
+    evictedInk = true;
+    ok = trySet(KEY, json);
+  }
+  const backup = { savedAt: new Date().toISOString(), contentLevel: core.contentLevel, dailyWork: core.dailyWork };
+  if (!ok || !trySet(BACKUP_KEY, JSON.stringify(backup))) {
+    try { localStorage.removeItem(BACKUP_KEY); } catch { /* best effort */ }
+  }
+  return { ok, evictedInk };
 }
 
 // Saves drawings only, trimmed to a fixed budget. Best-effort: returns { ok:false } rather than throwing.
 export function saveInk(store, keep = null) {
+  if (savedContentLevel() > CONTENT_LEVEL) return { ok: false, stale: true };
   return { ok: trySet(INK_KEY, JSON.stringify(fitInk(normalizeDrawings(store.drawings), keep))) };
 }
 
 export function save(store) {
   const core = saveCore(store);
-  const ink = saveInk(store);
-  return { ok: core.ok, evictedInk: core.evictedInk, inkOk: ink.ok };
+  const ink = core.stale ? null : saveInk(store);
+  return { ok: core.ok, evictedInk: core.evictedInk, inkOk: ink?.ok ?? false };
 }
 
 // Until the last answers-save succeeded, the in-memory copy is the only one holding the newest answers,
@@ -323,10 +384,16 @@ let coreSaved = true;
 // saved copy is missing or unreadable, or the last save failed, the in-memory copy is the base instead
 // so nothing already typed is lost. Returns { store, core, ink }; nothing here throws.
 export function commit(current, change, { core = true, ink = false, keep = null } = {}) {
-  const latest = coreSaved ? readCore() : null;
+  if (savedContentLevel() > CONTENT_LEVEL) {
+    return { store: current, core: { ok: false, stale: true, evictedInk: false }, ink: null };
+  }
+  let hasMain = false;
+  try { hasMain = JSON.parse(localStorage.getItem(KEY)) !== null; } catch { /* use in-memory copy */ }
+  const latest = coreSaved && hasMain ? readCore() : null;
   const next = change({ ...(latest || current), drawings: current.drawings });
   const result = { store: next, core: null, ink: null };
   if (core) { result.core = saveCore(next); coreSaved = result.core.ok; }
+  if (result.core?.stale) return { store: current, core: result.core, ink: null };
   if (ink) result.ink = saveInk(next, keep);
   return result;
 }
@@ -358,10 +425,10 @@ export function historyFor(store, iso) {
 export function load() {
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { raw = null; }
-  const core = normalize(raw);
+  const core = mergeBackup(normalize(raw));
   const legacy = Object.keys(core.drawings).length > 0;
   const loaded = { ...core, drawings: legacy ? mergeDrawings(core.drawings, readInk()) : readInk() };
-  if (legacy && saveInk(loaded).ok) saveCore(loaded);
+  if (legacy && savedContentLevel() <= CONTENT_LEVEL && saveInk(loaded).ok) saveCore(loaded);
   return loaded;
 }
 

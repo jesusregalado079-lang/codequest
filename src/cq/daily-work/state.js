@@ -5,6 +5,11 @@ const DAY_KEYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
 const STATUSES = ['unanswered', 'answered', 'correct', 'wrong'];
 const COIN_DENOMS = ['penny', 'nickel', 'dime', 'quarter', 'dollar-bill'];
 const WEEK_IDS = new Set(Object.values(DAILY_WORK).flatMap((track) => Object.keys(track.weeks)));
+export const weekNumber = (weekId) => {
+  const match = /^week-(\d+)$/.exec(weekId);
+  return match ? Number(match[1]) : 0;
+};
+export const CONTENT_LEVEL = Math.max(0, ...[...WEEK_IDS].map(weekNumber));
 const FILL_BLANK_KEYS = new Set();
 Object.values(DAILY_WORK).forEach((track) => Object.values(track.weeks).forEach((week) => {
   const sheets = [...week.weekItems, ...DAY_KEYS.reduce((all, dayKey) => all.concat(week.days[dayKey].sheets), [])];
@@ -62,21 +67,21 @@ function itemValue(value, allowBlankArray) {
   return null;
 }
 
-function normalizeItems(value, sheetId, weekId, dayKey) {
+function normalizeItems(value, sheetId, weekId, dayKey, unknownNewer) {
   const source = object(value);
   const result = {};
   Object.keys(source).forEach((itemId) => {
     if (!safeKey(itemId)) return;
     const item = object(source[itemId]);
     const entry = {
-      value: itemValue(item.value, FILL_BLANK_KEYS.has(`${sheetId}:${itemId}`)), status: STATUSES.includes(item.status) ? item.status : 'unanswered', checkedAt: iso(item.checkedAt),
+      value: itemValue(item.value, unknownNewer || FILL_BLANK_KEYS.has(`${sheetId}:${itemId}`)), status: STATUSES.includes(item.status) ? item.status : 'unanswered', checkedAt: iso(item.checkedAt),
     };
     const choices = CHOICE_COUNTS.get(choiceKey(weekId, dayKey, sheetId, itemId)) || 0;
     // A saved value that is not one of this item's letters is dropped, and the item goes back to unanswered.
     // A null value is fine when the item is untouched or a parent marked it wrong so it can be redone; but a
     // null value still marked answered/correct (what junk like an array or `true` normalizes to) is not a pick.
     const junk = entry.value === null ? entry.status === 'answered' || entry.status === 'correct' : !validChoiceValue(entry.value, choices);
-    if (choices > 0 && junk) {
+    if (!unknownNewer && choices > 0 && junk) {
       entry.value = null; entry.status = 'unanswered'; entry.checkedAt = null;
     }
     result[itemId] = entry;
@@ -84,19 +89,19 @@ function normalizeItems(value, sheetId, weekId, dayKey) {
   return result;
 }
 
-function normalizeSheets(value, weekId, dayKey) {
+function normalizeSheets(value, weekId, dayKey, unknownNewer) {
   const source = object(value);
   const result = {};
   Object.keys(source).forEach((sheetId) => {
     if (!safeKey(sheetId)) return;
-    result[sheetId] = { items: normalizeItems(object(source[sheetId]).items, sheetId, weekId, dayKey) };
+    result[sheetId] = { items: normalizeItems(object(source[sheetId]).items, sheetId, weekId, dayKey, unknownNewer) };
   });
   return result;
 }
 
-function normalizeDay(value, weekId, dayKey) {
+function normalizeDay(value, weekId, dayKey, unknownNewer) {
   const source = object(value);
-  return { sheets: normalizeSheets(source.sheets, weekId, dayKey), submittedAt: iso(source.submittedAt) };
+  return { sheets: normalizeSheets(source.sheets, weekId, dayKey, unknownNewer), submittedAt: iso(source.submittedAt) };
 }
 
 export function emptyDailyWorkState() {
@@ -106,12 +111,14 @@ export function emptyDailyWorkState() {
 export function normalizeDailyWork(value) {
   const source = object(value);
   const weeks = {};
+  const newer = Object.keys(object(source.weeks)).filter((id) => !WEEK_IDS.has(id) && /^week-\d+$/.test(id) && weekNumber(id) > CONTENT_LEVEL)
+    .sort((a, b) => weekNumber(a) - weekNumber(b) || a.localeCompare(b)).slice(0, 8);
   Object.keys(object(source.weeks)).forEach((weekId) => {
-    if (!WEEK_IDS.has(weekId)) return;
+    if (!WEEK_IDS.has(weekId) && !newer.includes(weekId)) return;
     const days = {};
     const sourceDays = object(object(object(source.weeks)[weekId]).days);
     DAY_KEYS.forEach((dayKey) => {
-      if (has(sourceDays, dayKey)) days[dayKey] = normalizeDay(sourceDays[dayKey], weekId, dayKey);
+      if (has(sourceDays, dayKey)) days[dayKey] = normalizeDay(sourceDays[dayKey], weekId, dayKey, newer.includes(weekId));
     });
     weeks[weekId] = { days };
   });

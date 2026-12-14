@@ -573,7 +573,7 @@ assert.equal(answerOf(migrated, itemA), 50, 'migration keeps the answer');
 assert.equal(store.drawingFor(migrated, 'week-11', 'monday', 'finding-the-percent'), bigInk(2000), 'migration keeps the drawing');
 assert.equal('drawings' in JSON.parse(localStorage.getItem(CORE_KEY)), false, 'the answers blob no longer carries drawings');
 assert.equal(JSON.parse(localStorage.getItem(INK_KEY))['week-11'].monday['finding-the-percent'], bigInk(2000), 'the drawing now lives under its own key');
-assert.deepEqual(store.load(), migrated, 'loading again after migration gives the same store');
+assert.deepEqual(store.load(), { ...migrated, contentLevel: JSON.parse(localStorage.getItem(CORE_KEY)).contentLevel }, 'loading again after migration gives the same store, with the saved content level');
 
 // A full iPad: the answer still saves by dropping the scratch drawings, and nothing throws.
 fresh();

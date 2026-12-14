@@ -51,7 +51,17 @@ for (const track of ['guided', 'standard']) {
     assert.deepEqual(scratchProblemGroups(math)[0], { id: '3-of-10', lastIndex: 1 }, 'think-first and percent are one problem');
   }
   assert.equal((render(week13, 'monday', math).match(/data-action="scratch-toggle"/g) || []).length, scratchProblemGroups(math).length);
-  assert.equal(render(week13, 'wednesday', week13.days.wednesday.sheets[0]).includes('Scratch paper'), false, 'Wednesday has no scratch, even on Math');
+  // Week 23 put Word Problems on Wednesday: a Math or Word Problems sheet gets scratch paper on every weekday
+  const wedMath = week13.days.wednesday.sheets[0];
+  assert.equal((render(week13, 'wednesday', wedMath).match(/data-action="scratch-toggle"/g) || []).length, scratchProblemGroups(wedMath).length, 'Wednesday Math has scratch like every other day');
+}
+for (const track of ['guided', 'standard']) {
+  const week23 = DAILY_WORK[track].weeks['week-23'];
+  const [stories, codequest, bible] = week23.days.wednesday.sheets;
+  assert.equal(stories.subject, 'word-problems');
+  assert.ok(scratchProblemGroups(stories).length > 0);
+  assert.equal((render(week23, 'wednesday', stories).match(/data-action="scratch-toggle"/g) || []).length, scratchProblemGroups(stories).length, `${track}: Wednesday Word Problems has one scratch paper per problem`);
+  for (const sheet of [codequest, bible]) assert.equal(render(week23, 'wednesday', sheet).includes('Scratch paper'), false, `${track}: Wednesday ${sheet.subject} has no scratch`);
 }
 for (const track of ['guided', 'standard']) {
   const week = DAILY_WORK[track].weeks['week-19'];

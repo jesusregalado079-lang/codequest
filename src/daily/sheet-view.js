@@ -267,7 +267,7 @@ function scratchMarkup(problemId, state) {
 // One sheet's worked-example header plus its items — the page chrome (subject bar, prev/next,
 // submit) is added by app.js, which also knows the sheet's position among the day's other sheets.
 export function renderSheetArticle(week, dayKey, sheet, dayState, reopened, fillOf, revealOf, scratchOf = () => ({})) {
-  const scratchAfter = new Map((dayKey === 'wednesday' ? [] : scratchProblemGroups(sheet)).map((group) => [group.lastIndex, group.id]));
+  const scratchAfter = new Map(scratchProblemGroups(sheet).map((group) => [group.lastIndex, group.id]));
   return `<article class="cqd-sheet" data-subject="${esc(sheet.subject)}">
     <header class="cqd-sheet-head">
       <span class="cqd-subject-icon" aria-hidden="true"></span>
