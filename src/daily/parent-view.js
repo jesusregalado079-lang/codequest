@@ -49,6 +49,7 @@ export function gradeSuggestion(item, value) {
 }
 
 function answerText(item, value) {
+  if (item.kind === 'checkbox') return value === 'checked' ? 'Tapped' : 'Not tapped yet';
   if (value === null || value === undefined) return 'Not answered';
   if (item.kind === 'coin-total' && item.targetCents !== null && item.targetCents !== undefined) return coinSummary(coinCounts(value));
   if (item.kind === 'multiple-choice') return choiceLabel(item, value) || displayValue(value);
@@ -230,7 +231,7 @@ function checkedItemHtml(sheet, item, state) {
   const correctChecked = state.status === 'correct' || (state.status !== 'wrong' && (suggestion === true || (neutral && answered)));
   const wrongChecked = state.status === 'wrong' || (state.status !== 'correct' && suggestion === false);
   return `<li class="cqd-check-item"><p class="cqd-check-prompt">${esc(item.prompt)}</p>
-    ${item.kind === 'box' ? boxCheckHtml(item, state.value) : `<p class="cqd-check-answer"><strong>Answer:</strong> ${esc(answerText(item, state.value))}</p>`}
+    ${item.kind === 'box' ? boxCheckHtml(item, state.value) : item.kind === 'checkbox' ? `<p class="cqd-check-answer">${answerText(item, state.value)}</p>` : `<p class="cqd-check-answer"><strong>Answer:</strong> ${esc(answerText(item, state.value))}</p>`}
     ${correctChoiceLine(item)}${titheLine(item, state.value)}${item.parentNote ? `<p class="cqd-check-note"><strong>For you:</strong> ${esc(item.parentNote)}</p>` : ''}
     ${neutral ? `<p class="cqd-muted">${answered ? 'No right answer to check here. It starts on Correct; tap Incorrect to send it back.' : 'No automatic suggestion — you decide.'}</p>` : `<p class="cqd-suggestion">Suggested: ${suggestion ? 'Correct' : 'Incorrect'}</p>`}
     <div class="cqd-grade" role="group" aria-label="Grade this item">
@@ -282,7 +283,7 @@ function checkWorkHtml(store, state, todayIso, content, now = Date.now()) {
     ${parentNotices(store, now)}${trackerHtml(store, week, selectedDay)}
     <p class="cqd-muted">${saved.submittedAt ? `Submitted ${esc(new Date(saved.submittedAt).toLocaleString())}` : 'Not submitted yet. You can still check any item.'}</p>
     ${emptyHint}
-    ${sheets.length ? sheets.map((sheet) => `<article class="cqd-sheet cqd-check-sheet"><h3>${esc(sheet.title)}</h3><ol class="cqd-check-items">${sheet.items.map((item) => checkedItemHtml(sheet, item, storedItem(saved, sheet.id, item.id))).join('')}</ol></article>`).join('') : '<p class="cqd-muted">No work for this day.</p>'}
+    ${sheets.length ? sheets.map((sheet) => `<article class="cqd-sheet cqd-check-sheet" data-subject="${esc(sheet.subject)}"><h3>${esc(sheet.title)}</h3>${sheet.passage ? `<section class="cqd-passage" aria-label="Story">${sheet.passage.split('\n\n').map((paragraph) => `<p>${esc(paragraph)}</p>`).join('')}</section>` : ''}<ol class="cqd-check-items">${sheet.items.map((item) => checkedItemHtml(sheet, item, storedItem(saved, sheet.id, item.id))).join('')}</ol></article>`).join('') : '<p class="cqd-muted">No work for this day.</p>'}
     ${state.saveMessage ? `<p class="cqd-save-note" role="status">${esc(state.saveMessage)}</p>` : ''}
     <div class="cqd-actions"><button type="button" class="cqd-button cqd-primary" data-action="daily-parent-save" data-week="${esc(week.id)}" data-day="${selectedDay}">Save</button></div></section>`;
 }

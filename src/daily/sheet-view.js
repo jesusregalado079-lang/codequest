@@ -1,7 +1,7 @@
 // Fresh rendering for the dedicated iPad page's one-sheet-per-page view. Reuses every exported
 // pure helper from the existing (still-live, PC-hub-serving) daily-work-ui.js for state reads and
-// writes — storedItem, isComplete, ready, updateDailyWork, itemMeta, coin math, etc. — completely
-// unchanged. Only the HTML is fresh: the original renderItem/coinItem/coinTray/etc. are private to
+// writes — storedItem, isComplete, ready, updateDailyWork, itemMeta, coin math, etc.
+// Only the HTML is fresh: the original renderItem/coinItem/coinTray/etc. are private to
 // that module (not exported) and built for a stacked all-sheets-at-once scroll, not this page's
 // full-page-per-sheet layout, so this file writes its own markup against the same data model.
 import { DAILY_WORK } from '../cq/daily-work/content.js';
@@ -71,6 +71,7 @@ function blankValues(item, value) {
 }
 
 function lockedRow(item, state) {
+  if (item.kind === 'checkbox') return `<p class="cqd-item-prompt">${esc(item.prompt)}</p><div class="cqd-locked" aria-label="Locked, already correct"><span>${state.value === 'checked' ? 'Tapped' : 'Not tapped yet'}</span></div>`;
   if (item.kind === 'box') return `<p class="cqd-item-prompt">${esc(item.prompt)}</p><div class="cqd-locked" aria-label="Locked, already correct"><span>${esc(displayValue(Array.isArray(state.value) ? state.value.slice(0, 5) : null))}</span></div>`;
   const text = item.kind === 'coin-total' && state.value && typeof state.value === 'object'
     ? `${coinTotal(coinCounts(state.value)) ? money(coinTotal(coinCounts(state.value))) : 'No coins yet'}`
@@ -213,6 +214,10 @@ function renderItem(week, dayKey, sheet, item, state, locked, fillOf, revealOf) 
       <div class="cqd-choices" role="radiogroup" aria-labelledby="${labelId}">${(item.choices || []).map((text, index) => { const letter = choiceLetter(index); const picked = state.value === letter; return `<button type="button" class="cqd-choice${picked ? ' is-picked' : ''}" role="radio" aria-checked="${picked}" data-action="daily-choice" data-value="${letter}" ${data}><span class="cqd-choice-letter">${letter}</span><span class="cqd-choice-text">${esc(text)}</span></button>`; }).join('')}</div>
     </li>`;
   }
+  if (item.kind === 'checkbox') {
+    const checked = state.value === 'checked';
+    return `<li class="cqd-item cqd-item-checkbox"><button type="button" class="cqd-check-toggle" data-action="daily-check" aria-pressed="${checked}" ${data}><span class="cqd-check-box" aria-hidden="true">${checked ? '✓' : ''}</span><span>${esc(item.prompt)}</span></button></li>`;
+  }
   if (item.kind === 'scale') {
     return `<li class="cqd-item">
       <p class="cqd-item-prompt">${esc(item.prompt)}</p>
@@ -275,6 +280,7 @@ export function renderSheetArticle(week, dayKey, sheet, dayState, reopened, fill
       <span class="cqd-day-badge">${esc(dayKey)}</span>
     </header>
     ${sheet.intro ? `<p class="cqd-intro">${esc(sheet.intro)}</p>` : ''}
+    ${sheet.passage ? `<section class="cqd-passage" aria-label="Story">${sheet.passage.split('\n\n').map((paragraph) => `<p>${esc(paragraph)}</p>`).join('')}</section>` : ''}
     ${sheet.example ? `<p class="cqd-example"><strong>Worked example:</strong> ${esc(sheet.example)}</p>` : ''}
     ${sheet.citation ? `<p class="cqd-citation">${esc(sheet.citation)}</p>` : ''}
     <ol class="cqd-items">${(sheet.items || []).map((item, index) => {

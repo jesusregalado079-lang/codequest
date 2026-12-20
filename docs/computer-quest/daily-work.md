@@ -221,6 +221,21 @@ Week 22 comes from Jesse's Drive plan, titled "Week 21 plan" but numbered Week 2
 ## 2m. Week 23, 2026-12-14
 Week 23 comes from Jesse's Drive plans "Week 23 plan" and "Week 23 Bible reading". Bible Reading covers Luke 1:26-38, Luke 1:39-56, and Matthew 1:18-25 on Monday, Wednesday, and Friday. Older son follows the same store-owner plan with new numbers and one line per problem; the step lines are removed. Younger son uses the box method with parts blank and estimates first on Monday. Word Problems return on Wednesday. Jesse chose Isaiah 41:10 (older, 8 blanks) and Matthew 1:21 (younger, 7 blanks) because the verse ledger forbids the plan's repeats. Plan fixes D2-D5 replace a repeated price and percent pair, a repeated warm-up, a repeated Wednesday story, and four repeated names. Two more fixes were found at build: the younger Thursday warm-up `50 × 6` (it repeated Week 21) became `50 × 7`, and "A $80" / "a $8" became "An $80" / "an $8" for the older son. Wednesday's Word Problems get scratch paper like every other Math and Word Problems sheet: the old "no scratch on Wednesday" rule in `sheet-view.js` (from when Wednesday had no Math) was removed, so CodeQuest and Bible Reading are the only Wednesday sheets without it.
 
+## 2n. Week 24, 2026-12-21
+Week 24 comes from Jesse's "Week 24 plan" and approved "Week 24 Bible reading". Older son, Grade 5, works on unit price and profit; younger son, Grade 4, reads a passage aloud and then solves story math. The younger son's Reading sheets use the [passage and adult checkbox support](#reading-sheets-passage--adult-checkbox). Each Math and Word Problems problem group has scratch paper.
+
+| Day | Older son | Younger son |
+| --- | --- | --- |
+| Monday | Math, Word Problems, Bible Reading (Genesis 1:1-2:3) | Reading, Math, Bible Reading (Genesis 1:1-2:3) |
+| Tuesday | Math, Word Problems, CodeQuest | Reading, Math, CodeQuest |
+| Wednesday | Math, Word Problems, Bible Reading (Genesis 2:4-17) | Reading, Math, Bible Reading (Genesis 2:4-17) |
+| Thursday | Day off, no sheets | Day off, no sheets |
+| Friday | Bible Reading only (Genesis 2:18-25) | Bible Reading only (Genesis 2:18-25) |
+
+Jesse chose Luke 2:14 (NLT, seven blanks) for the younger son and John 1:14 (NLT, nine blanks) for the older son. They replace the plan's Isaiah 9:6 and Luke 2:11 because both verses were assigned in earlier weeks. `CONTENT_LEVEL` is 24, so pages built before Week 24 are stale.
+
+Plan deviations: Uma → Rory, Vera → Esme, Yara → Orla, Zane → Teo, Xavi → Otto, Tess → Nell, Remy → Jett, Nora → Isla, Sam → Abel, and Ana → Una. The names change in passages, stories, worked examples, and parent notes. Seven older-son number sets also change: Tuesday Math example 2 bike $150 at 10% off → $190 at 10% off (cost $100, profit $71); Tuesday Math skateboard $80 at 25% off → $80 at 30% off (cost $40, profit $16); Tuesday Math backpack regular $90 at 30% off, cost $50 → regular $200 at 30% off, cost $120 (profit $20); Tuesday Word Problems jacket $50 at 40% markup → $50 at 50% markup (selling price $75); Wednesday Math example 1 meal $90 at 10% tip → $50 at 10% tip (total $55); Wednesday Math boots $120 at 15% tax → $180 at 15% tax (total $207); Wednesday Math chair cost $60, regular $110 at 20% off → cost $100, regular $200 at 20% off (profit $60). The revised numbers avoid earlier price and percent pairs. The Drive export's escaped exclamation marks display normally.
+
 ## 3. Content data shape (per profile)
 ```
 DailyWorkContent = {
@@ -376,3 +391,7 @@ Verification for steps 1-5: 2 real-browser Playwright scripts (lead's own, not d
 On the kid's iPad, Math and Word Problems sheets show a closed `Scratch paper` button after each numbered problem. Items with the same leading number, such as `1a` and `1b`, share one box after the last part; a numbered warm-up line gets its own box. Older slug-ID items each get a box, except Week 13’s authored `half-X` / `X` think-first pair, which shares one box. Each box has Pen, Eraser, and Clear, works with finger or Apple Pencil, and is separate from the page drawing layer. An open box stays open through sheet re-renders, and ink stays saved when the box closes. Scratch drawings use derived sheet keys (`<sheetId>~s~<problem>`) in `codequest-daily-ink-v1`, share the existing oldest-first ink budget, and have a 120,000-character per-box cap. Scratch is absent from Parent Mode and never enters answer or grading state. Existing chores backup files carry chores only; the ink store has no export/import UI.
 
 Page pen pauses and its ink is hidden while any scratch box is open. Draw, Pen, and Eraser close all open boxes before enabling page drawing; boxes also close when the shown sheet or day changes. Re-rendering the same sheet keeps its boxes open.
+
+### Reading sheets (passage + adult checkbox)
+
+A `reading` sheet may include a plain-string `passage` field in its optional `extra` object. Separate story paragraphs with `\n\n`; the story stays visible above the questions on the kid and parent pages. An `Item(id, 'checkbox', prompt)` records that an adult listened to the reading. Tapping it stores the string `'checked'`; tapping again stores `null`. It counts toward submit readiness, but only a parent marks it Correct or Incorrect.

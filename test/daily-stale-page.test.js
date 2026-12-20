@@ -15,7 +15,7 @@ globalThis.localStorage = {
 };
 const store = await import('../src/daily/store.js');
 const { CONTENT_LEVEL, weekNumber } = await import('../src/cq/daily-work/state.js');
-assert.equal(CONTENT_LEVEL, 23);
+assert.equal(CONTENT_LEVEL, 24);
 assert.equal(weekNumber('week-23'), 23);
 assert.equal(weekNumber('junk-23'), 0);
 const item = (value) => ({ value, status: 'answered', checkedAt: null });

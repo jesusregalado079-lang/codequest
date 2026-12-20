@@ -19,3 +19,4 @@ One verse per boy per week (Weeks 11 and up; the daily page started at Week 11, 
 | Week 21 | Luke 2:11 (3 blanks) | John 3:16 (5 blanks) |
 | Week 22 | Matthew 6:33 (7 blanks) | Isaiah 9:6 (9 blanks) |
 | Week 23 | Matthew 1:21 (7 blanks) | Isaiah 41:10 (8 blanks) |
+| Week 24 | Luke 2:14 (7 blanks) | John 1:14 (9 blanks) |

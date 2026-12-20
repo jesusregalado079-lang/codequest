@@ -293,6 +293,14 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 }
 .cqd-intro, .cqd-example, .cqd-citation { margin-right: 28px; margin-left: 28px; }
 .cqd-intro { margin-top: 24px; margin-bottom: 18px; color: #3d4c52; white-space: pre-line; }
+.cqd-passage { margin: 20px 28px 24px; padding: 20px 24px; border-radius: 16px; background: var(--subject-soft, #f0eafb); color: #302d3b; font-size: 1.25rem; line-height: 1.6; overflow-wrap: anywhere; }
+.cqd-passage p { margin: 0; }
+.cqd-passage p + p { margin-top: 1em; }
+.cqd-check-sheet .cqd-passage { margin: 20px; }
+.cqd-check-toggle { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 10px 14px; border: 1px solid #cbbce1; border-radius: 12px; background: #faf7ff; color: var(--cqd-text); font: inherit; font-weight: 800; line-height: 1.4; text-align: left; cursor: pointer; }
+.cqd-item-checkbox .cqd-check-toggle { width: calc(100% - 38px); }
+.cqd-check-box { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border: 2px solid #7654a8; border-radius: 7px; color: #fff; }
+.cqd-check-toggle[aria-pressed="true"] .cqd-check-box { background: #7654a8; }
 .cqd-example {
   margin-top: 24px;
   margin-bottom: 23px;
@@ -768,8 +776,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   .cqd-sheet-head h2 { font-size: 1.7rem; }
   .cqd-day-badge { margin-left: 56px; }
   .cqd-intro, .cqd-example, .cqd-citation { margin-right: 16px; margin-left: 16px; }
+  .cqd-passage { margin-right: 16px; margin-left: 16px; padding: 17px 18px; }
   .cqd-items { margin: 0 16px; }
   .cqd-item > :not(.cqd-sheet-foot) { margin-left: 30px; }
+  .cqd-item-checkbox .cqd-check-toggle { width: calc(100% - 30px); }
   .cqd-item::before { font-size: .74rem; }
   .cqd-sheet-foot { margin-right: 16px; margin-left: 16px; }
   .cqd-tray { gap: 8px; padding: 10px; }

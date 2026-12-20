@@ -64,6 +64,18 @@ for (const track of ['guided', 'standard']) {
   for (const sheet of [codequest, bible]) assert.equal(render(week23, 'wednesday', sheet).includes('Scratch paper'), false, `${track}: Wednesday ${sheet.subject} has no scratch`);
 }
 for (const track of ['guided', 'standard']) {
+  const week24 = DAILY_WORK[track].weeks['week-24'];
+  for (const [day, { sheets }] of Object.entries(week24.days)) for (const sheet of sheets) {
+    const groups = scratchProblemGroups(sheet);
+    const wanted = ['math', 'word-problems'].includes(sheet.subject)
+      ? [...new Set(sheet.items.map((item) => /^\d+/.exec(item.id)?.[0]).filter(Boolean))]
+      : [];
+    assert.deepEqual(groups.map((group) => group.id), wanted, `${track} ${day} ${sheet.subject} problem groups`);
+    assert.equal((render(week24, day, sheet).match(/data-action="scratch-toggle"/g) || []).length, wanted.length);
+    for (const group of groups) assert.equal(group.lastIndex, sheet.items.findLastIndex((item) => item.id.startsWith(group.id)));
+  }
+}
+for (const track of ['guided', 'standard']) {
   const week = DAILY_WORK[track].weeks['week-19'];
   for (const day of Object.values(week.days)) for (const sheet of day.sheets) {
     if (['math', 'word-problems'].includes(sheet.subject)) continue;

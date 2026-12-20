@@ -45,6 +45,7 @@ export function gradeSuggestion(item, value) {
 }
 
 function answerText(item, value) {
+  if (item.kind === 'checkbox') return value === 'checked' ? 'Tapped' : 'Not tapped yet';
   if (value === null || value === undefined) return 'Not answered';
   if (item.kind === 'coin-total' && item.targetCents !== null && item.targetCents !== undefined) return coinSummary(coinCounts(value));
   return displayValue(value);
@@ -153,8 +154,8 @@ function checkedItemHtml(sheet, item, state) {
   const wrongChecked = state.status === 'wrong' || (state.status !== 'correct' && suggestion === false);
   const neutral = suggestion === null;
   return `<li class="cq-dw-check-item"><p class="cq-dw-check-prompt">${esc(item.prompt)}</p>
-    ${item.kind === 'box' ? boxCheckHtml(item, state.value) : `<p class="cq-dw-check-answer"><strong>Answer:</strong> ${esc(answerText(item, state.value))}</p>`}
-    ${item.kind === 'box' && item.parentNote ? `<p class="cq-dw-check-note"><strong>For you:</strong> ${esc(item.parentNote)}</p>` : ''}
+    ${item.kind === 'box' ? boxCheckHtml(item, state.value) : item.kind === 'checkbox' ? `<p class="cq-dw-check-answer">${answerText(item, state.value)}</p>` : `<p class="cq-dw-check-answer"><strong>Answer:</strong> ${esc(answerText(item, state.value))}</p>`}
+    ${(item.kind === 'box' || item.kind === 'checkbox') && item.parentNote ? `<p class="cq-dw-check-note"><strong>For you:</strong> ${esc(item.parentNote)}</p>` : ''}
     ${neutral ? '<p class="cq-muted">No automatic suggestion — parent decides.</p>' : `<p class="cq-dw-suggestion">Suggested: ${suggestion ? 'Correct' : 'Incorrect'}</p>`}
     <div class="cq-dw-grade" role="group" aria-label="Grade this item"><button type="button" data-action="daily-parent-grade" data-choice="correct" data-grade-key="${esc(key)}" aria-pressed="${correctChecked}">Correct</button><button type="button" data-action="daily-parent-grade" data-choice="wrong" data-grade-key="${esc(key)}" aria-pressed="${wrongChecked}">Incorrect</button></div>
     ${state.checkedAt ? `<p class="cq-muted">Checked ${esc(new Date(state.checkedAt).toLocaleString())}</p>` : ''}</li>`;
@@ -171,7 +172,7 @@ function checkWorkHtml(cq, content, state, todayIso) {
   return `<section class="cq-dw-parent"><div class="cq-section-head"><div><span class="cq-eyebrow">PARENT MODE · ${esc(week.label.toUpperCase())}</span><h2>Check work</h2></div></div>${trackerHtml(cq, week, selectedDay)}
     <div class="cq-dw-day-picker" aria-label="Choose a weekday">${DAY_KEYS.map((dayKey) => `<button type="button" data-action="daily-parent-day" data-day="${dayKey}" aria-pressed="${dayKey === selectedDay}">${dayKey}</button>`).join('')}</div>
     <p class="cq-muted">${saved.submittedAt ? `Submitted ${esc(new Date(saved.submittedAt).toLocaleString())}` : 'Not submitted yet. You can still check any item.'}</p>
-    ${sheets.map((sheet) => `<article class="cq-dw-sheet cq-dw-check-sheet"><h3>${esc(sheet.title)}</h3><ol class="cq-dw-check-items">${sheet.items.map((item) => checkedItemHtml(sheet, item, storedItem(saved, sheet.id, item.id))).join('')}</ol></article>`).join('')}
+    ${sheets.map((sheet) => `<article class="cq-dw-sheet cq-dw-check-sheet"><h3>${esc(sheet.title)}</h3>${sheet.passage ? `<p class="cq-dw-passage">${esc(sheet.passage)}</p>` : ''}<ol class="cq-dw-check-items">${sheet.items.map((item) => checkedItemHtml(sheet, item, storedItem(saved, sheet.id, item.id))).join('')}</ol></article>`).join('')}
     <div class="cq-actions"><button type="button" class="cq-button cq-primary" data-action="daily-parent-save" data-week="${esc(week.id)}" data-day="${selectedDay}">Save</button></div></section>`;
 }
 

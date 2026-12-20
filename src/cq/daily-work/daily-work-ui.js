@@ -121,7 +121,8 @@ export function ready(dayState, sheets) {
   // updateDailyWork's daily-coin-* handling), same signal as any other item kind.
   return allItems(sheets).every((item) => {
     const value = storedItem(dayState, item.sheetId, item.id).value;
-    return item.kind === 'box' ? Array.isArray(value) && [0, 1, 2, 3, 4].every((index) => typeof value[index] === 'string' && value[index] !== '') : value !== null;
+    if (item.kind === 'box') return Array.isArray(value) && [0, 1, 2, 3, 4].every((index) => typeof value[index] === 'string' && value[index] !== '');
+    return item.kind === 'checkbox' ? value === 'checked' : value !== null;
   });
 }
 
@@ -226,6 +227,7 @@ function renderItem(week, dayKey, sheet, item, state, locked) {
     return `<li class="cq-dw-item"><p>${esc(item.prompt)}</p>${labels.map((label, index) => `<label><span>${label}</span><input class="cq-dw-input" type="text" inputmode="numeric" maxlength="5" value="${esc(values[index] || '')}" data-action="daily-input" data-kind="box" data-index="${index}" ${data}></label>`).join('')}</li>`;
   }
   if (item.kind === 'coin-total') return coinItem(week, dayKey, sheet, item, state);
+  if (item.kind === 'checkbox') return `<li class="cq-dw-item"><label><input type="checkbox" data-action="daily-check" ${data} ${state.value === 'checked' ? 'checked' : ''}> ${esc(item.prompt)}</label></li>`;
   if (item.kind === 'fill-blank') {
     const blanks = blankValues(item, state.value);
     return `<li class="cq-dw-item"><p>${esc(item.prompt)}</p><div class="cq-dw-blanks" aria-label="Your word choices">${blanks.map((word, index) => `<button type="button" class="cq-dw-blank" data-action="daily-blank" data-index="${index}" ${data}>${word ? esc(word) : 'Blank'}</button>`).join('')}</div><div class="cq-options cq-dw-bank" aria-label="Word bank">${(item.wordBank || []).map((word) => `<button type="button" class="cq-chip" data-action="daily-word" data-word="${esc(word)}" ${data}>${esc(word)}</button>`).join('')}</div></li>`;
@@ -246,7 +248,7 @@ function renderItem(week, dayKey, sheet, item, state, locked) {
 }
 
 function renderSheet(week, dayKey, sheet, dayState, reopened) {
-  return `<article class="cq-dw-sheet"><h3>${esc(sheet.title)}</h3>${sheet.intro ? `<p class="cq-dw-intro">${esc(sheet.intro)}</p>` : ''}${sheet.example ? `<p class="cq-dw-example"><strong>Worked example:</strong> ${esc(sheet.example)}</p>` : ''}${sheet.citation ? `<p class="cq-muted">${esc(sheet.citation)}</p>` : ''}<ol class="cq-dw-items">${(sheet.items || []).map((item) => { const state = storedItem(dayState, sheet.id, item.id); return renderItem(week, dayKey, sheet, item, state, state.status === OK_STATUS && reopened); }).join('')}</ol></article>`;
+  return `<article class="cq-dw-sheet"><h3>${esc(sheet.title)}</h3>${sheet.intro ? `<p class="cq-dw-intro">${esc(sheet.intro)}</p>` : ''}${sheet.passage ? `<p class="cq-dw-passage">${esc(sheet.passage)}</p>` : ''}${sheet.example ? `<p class="cq-dw-example"><strong>Worked example:</strong> ${esc(sheet.example)}</p>` : ''}${sheet.citation ? `<p class="cq-muted">${esc(sheet.citation)}</p>` : ''}<ol class="cq-dw-items">${(sheet.items || []).map((item) => { const state = storedItem(dayState, sheet.id, item.id); return renderItem(week, dayKey, sheet, item, state, state.status === OK_STATUS && reopened); }).join('')}</ol></article>`;
 }
 
 function view(content, cq, todayIso) {
@@ -306,6 +308,11 @@ function setItem(cq, data, value) {
 }
 
 export function updateDailyWork(cq, action, data, value, nowIso) {
+  if (action === 'daily-check') {
+    if (data.kind !== 'checkbox') return cq;
+    const current = storedItem(storedDay(cq, data.week, data.day), data.sheet, data.item).value;
+    return setItem(cq, data, current === 'checked' ? null : 'checked');
+  }
   if (action === 'daily-input' && data.kind === 'box') {
     const index = Number(data.index);
     if (!Number.isInteger(index) || index < 0 || index > 8) return cq;

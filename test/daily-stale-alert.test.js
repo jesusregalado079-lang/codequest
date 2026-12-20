@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { CONTENT_LEVEL } from '../src/cq/daily-work/state.js';
 const source = readFileSync(new URL('../src/daily/app.js', import.meta.url), 'utf8');
 const alertSource = source.slice(source.indexOf('function showStaleAlert()'), source.indexOf('\nfunction persist(', source.indexOf('function showStaleAlert()')));
 assert.ok(alertSource.startsWith('function showStaleAlert()'));
@@ -11,13 +12,13 @@ const document = {
   createElement: () => ({ style: {}, setAttribute() {}, querySelector: () => ({ addEventListener: (_, fn) => { document.reload = fn; } }) }),
   body: { appendChild: (element) => elements.set(element.id, element) },
 };
-const show = new Function('document', 'savedContentLevel', 'CONTENT_LEVEL', 'location', `${alertSource}; return showStaleAlert;`)(document, () => savedLevel, 23, { reload: () => { reloaded = true; } });
+const show = new Function('document', 'savedContentLevel', 'CONTENT_LEVEL', 'location', `${alertSource}; return showStaleAlert;`)(document, () => savedLevel, CONTENT_LEVEL, { reload: () => { reloaded = true; } });
 assert.equal(show(), true);
 const alert = elements.get('cqd-stale-alert');
 assert.ok(alert.innerHTML.includes('This page is out of date.') && alert.innerHTML.includes('Close it and open Daily Work again so nothing gets lost.') && alert.innerHTML.includes('Reload'));
 document.reload();
 assert.equal(reloaded, true);
-savedLevel = 23;
+savedLevel = CONTENT_LEVEL;
 assert.equal(show(), false);
 assert.equal(alert.hidden, true);
 assert.ok(source.includes('if (result.core.stale) showStaleAlert()'));
