@@ -16,6 +16,7 @@ import { celebrationForSheet, celebrationHtml, trophyButtonHtml } from './celebr
 import { act as paydayReduce, newSession as newPayday } from '../payday/session.js';
 import { abandonOpen, actOnOpen, addSession, openSession } from '../payday/state.js';
 import { renderPayday } from '../payday/view.js';
+import { buildBackupFile, validateBackupFile, restoreBackupFile, countText, trackName } from './backup-file.js';
 import { lockParent, parentUnlocked, resetParentPin } from './pin.js';
 import {
   RESET_PHRASE, checkDailyParentPin, createParentState, gradeDailyWork, renderParent, saveSummary, setDailyParentPin,
@@ -38,6 +39,8 @@ const scratchKey = (week, day, sheet, problem) => `${week}|${day}|${sheet}|${pro
 let shownSheet = null;
 let pinPending = false;
 let parentSession = 0;
+let pickerBackupMessage = '';
+let pendingBackup = null;
 let openCelebrationMessage = null;
 let celebrationReturnFocus = null;
 // 'Show me the blocks' taps (Thursday-style demo-on-demand problems). Kept for this visit only: reload and the demo is closed again.
@@ -268,6 +271,7 @@ function trackPickerHtml() {
       <button type="button" class="cqd-button cqd-primary" data-action="pick-track" data-track="guided"><span class="cqd-track-number" aria-hidden="true">9</span><span class="cqd-track-label">Age 9 <small>Daily worksheets</small></span><span class="cqd-track-arrow" aria-hidden="true">→</span></button>
       <button type="button" class="cqd-button cqd-primary" data-action="pick-track" data-track="standard"><span class="cqd-track-number" aria-hidden="true">10</span><span class="cqd-track-label">Age 10 <small>Daily worksheets</small></span><span class="cqd-track-arrow" aria-hidden="true">→</span></button>
     </div>
+    <p><button type="button" class="cqd-link-button" data-action="daily-backup-restore">Restore from a backup file</button><input type="file" accept=".json,application/json" data-daily-backup-file aria-label="Backup file"></p><p role="status">${pickerBackupMessage}</p>${pendingBackup ? '<button type="button" class="cqd-button" data-action="daily-picker-restore-confirm">Add missing work</button>' : ''}
   </section>`;
 }
 
@@ -543,6 +547,49 @@ function closeAllScratch() {
   app.querySelectorAll('[data-scratch-id]').forEach((box) => closeScratchBox(box, week, sheet));
 }
 
+async function saveDailyBackup() {
+  if (route.screen !== 'parent' || !parentUnlocked(store, Date.now())) return;
+  try {
+    const now = new Date().toISOString();
+    const backup = buildBackupFile(store, now, location.origin);
+    const name = `codequest-daily-${trackName(store.track)}-${todayIso()}.json`;
+    const file = new File([JSON.stringify(backup)], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Daily Work backup' });
+    } else {
+      const url = URL.createObjectURL(file);
+      const anchor = document.createElement('a');
+      anchor.href = url; anchor.download = name;
+      document.body.appendChild(anchor); anchor.click(); anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    persist((s) => ({ ...s, lastBackupFileAt: now }));
+    parentState.dailyBackupMessage = 'Backup file ready. Keep it somewhere safe.';
+  } catch (error) {
+    parentState.dailyBackupMessage = error && error.name === 'AbortError'
+      ? 'The backup file was not saved because the share sheet was closed.'
+      : 'Could not save a backup file. Please try again.';
+  }
+  render();
+}
+
+async function readDailyBackup() {
+  const picker = !store.track;
+  if (!picker && (route.screen !== 'parent' || !parentUnlocked(store, Date.now()))) return;
+  const file = app.querySelector('[data-daily-backup-file]')?.files?.[0];
+  const message = (value) => { if (picker) pickerBackupMessage = value; else parentState.dailyBackupMessage = value; render(); };
+  if (!file || file.size >= 2 * 1024 * 1024 || !/\.json$/i.test(file.name)) { message('Choose a JSON backup file under 2 MB.'); return; }
+  try {
+    const backup = validateBackupFile(JSON.parse(await file.text()));
+    if (!backup) { message('This is not a valid Daily Work backup file.'); return; }
+    if (picker) {
+      pendingBackup = backup;
+      pickerBackupMessage = `File saved ${new Date(backup.savedAt).toLocaleString()}: ${countText(backup.dailyWork)} for the ${trackName(backup.track)} iPad. Tap Add missing work to restore.`;
+    } else { parentState.pendingBackup = backup; parentState.crossTrackConfirmed = false; parentState.dailyBackupMessage = ''; }
+    render();
+  } catch { message('Could not read that backup file. Nothing was changed.'); }
+}
+
 function onClick(event) {
   const button = event.target.closest('button[data-action]');
   if (!button || !app.contains(button)) return;
@@ -553,6 +600,20 @@ function onClick(event) {
   if (action === 'open-celebration') { showCelebration(currentCelebration(), button); return; }
   if (action.indexOf('chores-') === 0) { parentChoreAction(button, action); return; }
 
+  if (action === 'daily-picker-restore-confirm' && pendingBackup && !store.track) { persist((s) => restoreBackupFile(s, pendingBackup)); pendingBackup = null; pickerBackupMessage = saveOk ? 'Missing work added.' : 'Could not save restored work. Keep this page open.'; render(); return; }
+  if (action === 'daily-backup-save') { saveDailyBackup(); return; }
+  if (action === 'daily-backup-restore') { readDailyBackup(); return; }
+  if (action === 'daily-restore-confirm') {
+    if (!parentState.pendingBackup) return;
+    if (parentState.pendingBackup.track !== store.track && !parentState.crossTrackConfirmed) {
+      parentState.crossTrackConfirmed = true; render(); return;
+    }
+    const file = parentState.pendingBackup;
+    persist((s) => restoreBackupFile(s, file));
+    parentState.pendingBackup = null;
+    parentState.dailyBackupMessage = saveOk ? 'Missing work added from backup file.' : 'Could not save restored work. Keep this page open.';
+    render(); return;
+  }
   if (action === 'pick-track') {
     persist((s) => withTrack(s, button.dataset.track));
     render();

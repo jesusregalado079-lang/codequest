@@ -194,7 +194,7 @@ function normalizeRecoveries(value) {
     .filter((entry) => entry.weeks.length).slice(-5);
 }
 
-function normalize(value, { ink = true } = {}) {
+export function normalize(value, { ink = true } = {}) {
   const s = object(value);
   const dailyWork = normalizeDailyWork(s.dailyWork);
   // The shared normalizer knows authored fill-blank keys, but box lines are added by later weeks.
@@ -230,6 +230,8 @@ function normalize(value, { ink = true } = {}) {
     ...(Object.prototype.hasOwnProperty.call(s, 'celebrationsSeen') ? { celebrationsSeen: normalizeCelebrationsSeen(s.celebrationsSeen) } : {}),
     // Same rule for chores: an iPad that has never logged one keeps the exact legacy store shape.
     ...(Object.prototype.hasOwnProperty.call(s, 'chores') ? { chores: normalizeChores(s.chores) } : {}),
+    ...(isValidIsoStamp(s.storageStartedAt) ? { storageStartedAt: s.storageStartedAt } : {}),
+    ...(isValidIsoStamp(s.lastBackupFileAt) ? { lastBackupFileAt: s.lastBackupFileAt } : {}),
   };
 }
 
@@ -239,11 +241,33 @@ function trySet(key, json) {
   try { localStorage.setItem(key, json); return true; } catch { return false; }
 }
 
+// Add absent items only. A present item, including a cleared value, always wins.
+export function mergeDailyWork(primary, fallback, repaired = new Set()) {
+  const out = normalize({ dailyWork: primary }, { ink: false }).dailyWork;
+  const other = normalize({ dailyWork: fallback }, { ink: false }).dailyWork;
+  for (const [weekId, week] of Object.entries(other.weeks)) {
+    if (!Object.hasOwn(out.weeks, weekId)) { out.weeks[weekId] = week; repaired.add(weekId); continue; }
+    for (const [dayKey, day] of Object.entries(week.days)) {
+      const days = out.weeks[weekId].days;
+      if (!Object.hasOwn(days, dayKey)) { days[dayKey] = day; repaired.add(weekId); continue; }
+      for (const [sheetId, sheet] of Object.entries(day.sheets)) {
+        const sheets = days[dayKey].sheets;
+        if (!Object.hasOwn(sheets, sheetId)) { sheets[sheetId] = sheet; repaired.add(weekId); continue; }
+        for (const [itemId, item] of Object.entries(sheet.items)) {
+          if (!Object.hasOwn(sheets[sheetId].items, itemId)) { sheets[sheetId].items[itemId] = item; repaired.add(weekId); }
+        }
+      }
+    }
+  }
+  return out;
+}
+
 function readBackup() {
   try {
     const raw = JSON.parse(localStorage.getItem(BACKUP_KEY));
-    return raw && typeof raw === 'object' && isValidIsoStamp(raw.savedAt)
-      ? normalizeDailyWork(raw.dailyWork) : null;
+    if (!raw || typeof raw !== 'object' || !isValidIsoStamp(raw.savedAt)) return null;
+    const safe = normalize(raw, { ink: false });
+    return { ...safe, hasTrack: Object.hasOwn(raw, 'track'), hasParent: Object.hasOwn(raw, 'parent'), hasHistory: Object.hasOwn(raw, 'history') };
   } catch { return null; }
 }
 
@@ -251,41 +275,24 @@ function mergeBackup(main) {
   const backup = readBackup();
   if (!backup) return main;
   const core = main || normalize(null, { ink: false });
-  const weeks = core.dailyWork.weeks;
   const repaired = new Set();
-  for (const [weekId, backupWeek] of Object.entries(backup.weeks)) {
-    if (!Object.prototype.hasOwnProperty.call(weeks, weekId)) {
-      weeks[weekId] = backupWeek; repaired.add(weekId); continue;
-    }
-    const days = weeks[weekId].days;
-    for (const [dayKey, backupDay] of Object.entries(backupWeek.days)) {
-      if (!Object.prototype.hasOwnProperty.call(days, dayKey)) {
-        days[dayKey] = backupDay; repaired.add(weekId); continue;
-      }
-      const sheets = days[dayKey].sheets;
-      for (const [sheetId, backupSheet] of Object.entries(backupDay.sheets)) {
-        if (!Object.prototype.hasOwnProperty.call(sheets, sheetId)) {
-          sheets[sheetId] = backupSheet; repaired.add(weekId); continue;
-        }
-        const items = sheets[sheetId].items;
-        for (const [itemId, backupItem] of Object.entries(backupSheet.items)) {
-          if (!Object.prototype.hasOwnProperty.call(items, itemId)) {
-            items[itemId] = backupItem; repaired.add(weekId);
-          }
-        }
-      }
-    }
-  }
+  core.dailyWork = mergeDailyWork(core.dailyWork, backup.dailyWork, repaired);
+  if (!core.track && backup.hasTrack && backup.track) { core.track = backup.track; repaired.add('week-0'); }
+  if (!core.parent.pinHash && !core.parent.resets.length && backup.hasParent && backup.parent.pinHash) { core.parent = backup.parent; repaired.add('week-0'); }
+  if (!Object.keys(core.history).length && backup.hasHistory && Object.keys(backup.history).length) { core.history = backup.history; repaired.add('week-0'); }
   if (repaired.size) core.recoveries = normalizeRecoveries([...(core.recoveries || []),
     { at: new Date().toISOString(), weeks: [...repaired] }]);
   return main || repaired.size ? core : null;
 }
 
-export function readCore() {
-  let raw = null;
-  try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { /* unreadable main */ }
-  return mergeBackup(raw === null ? null : normalize(raw, { ink: false }));
+function readMain() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY));
+    return raw === null ? null : normalize(raw, { ink: false });
+  } catch { return null; }
 }
+
+export function readCore() { return mergeBackup(readMain()); }
 
 function readInk() {
   try { return normalizeDrawings(JSON.parse(localStorage.getItem(INK_KEY))); } catch { return {}; }
@@ -345,19 +352,29 @@ function fitInk(drawings, keep) {
 // matter more than scratch work) and the write is retried once. Never throws.
 export function saveCore(store) {
   if (savedContentLevel() > CONTENT_LEVEL) return { ok: false, stale: true, evictedInk: false };
-  const normalized = normalize({ ...store, contentLevel: Math.max(CONTENT_LEVEL, savedContentLevel()) }, { ink: false });
+  const previous = readMain();
+  const normalized = normalize({ ...store, contentLevel: Math.max(CONTENT_LEVEL, previous?.contentLevel || 0) }, { ink: false });
   const { drawings, ...core } = normalized;
+  const firstSave = !core.storageStartedAt;
+  if (firstSave) core.storageStartedAt = new Date().toISOString();
   const json = JSON.stringify(core);
   let evictedInk = false;
   let ok = trySet(KEY, json);
   if (!ok) {
-    try { localStorage.removeItem(INK_KEY); } catch { /* nothing more to free */ }
-    evictedInk = true;
+    let ink = null;
+    try { ink = localStorage.getItem(INK_KEY); if (ink !== null) localStorage.removeItem(INK_KEY); } catch { /* best effort */ }
+    evictedInk = ink !== null;
     ok = trySet(KEY, json);
+    if (!ok && ink !== null) trySet(INK_KEY, ink);
   }
-  const backup = { savedAt: new Date().toISOString(), contentLevel: core.contentLevel, dailyWork: core.dailyWork };
-  if (!ok || !trySet(BACKUP_KEY, JSON.stringify(backup))) {
-    try { localStorage.removeItem(BACKUP_KEY); } catch { /* best effort */ }
+  if (ok) {
+    unsaved.clear();
+    const old = readBackup();
+    const backup = { savedAt: new Date().toISOString(), contentLevel: core.contentLevel,
+      dailyWork: mergeDailyWork(core.dailyWork, old?.dailyWork), track: core.track ?? old?.track ?? null,
+      parent: { pinHash: core.parent.resets.length ? core.parent.pinHash : core.parent.pinHash ?? old?.parent.pinHash ?? null, pinSalt: core.parent.resets.length ? core.parent.pinSalt : core.parent.pinSalt ?? old?.parent.pinSalt ?? null, resets: core.parent.resets.length ? core.parent.resets : old?.parent.resets || [] },
+      history: Object.keys(core.history).length ? core.history : old?.history || {} };
+    trySet(BACKUP_KEY, JSON.stringify(backup));
   }
   return { ok, evictedInk };
 }
@@ -374,36 +391,60 @@ export function save(store) {
   return { ok: core.ok, evictedInk: core.evictedInk, inkOk: ink?.ok ?? false };
 }
 
-// Until the last answers-save succeeded, the in-memory copy is the only one holding the newest answers,
-// so it must not be replaced by (older) saved data.
-let coreSaved = true;
+// Edits whose save failed (storage full or blocked) exist only in this page's memory. Until a save works they
+// must beat the older saved copy, or the next refresh or save would quietly throw them away: an answer typed
+// during a failed save would vanish, and an answer the child cleared would come back.
+const unsaved = new Map();
 
-// The one write path for the page. `change` is applied to the LATEST saved answers, not to whatever this
-// tab loaded earlier: a second tab (or a restored one) that saved since would otherwise be overwritten by
-// this tab's stale copy — that is how answers a boy typed in one tab went missing from another. If the
-// saved copy is missing or unreadable, or the last save failed, the in-memory copy is the base instead
-// so nothing already typed is lost. Returns { store, core, ink }; nothing here throws.
+function noteUnsaved(saved, wanted) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const [w, week] of Object.entries(wanted.weeks)) for (const [d, day] of Object.entries(week.days)) {
+    const savedDay = saved.weeks[w]?.days[d];
+    if (!savedDay || savedDay.submittedAt !== day.submittedAt) unsaved.set(`${w}|${d}||`, { w, d, submittedAt: day.submittedAt });
+    for (const [sh, sheet] of Object.entries(day.sheets)) for (const [i, item] of Object.entries(sheet.items)) {
+      if (!same(savedDay?.sheets[sh]?.items[i], item)) unsaved.set(`${w}|${d}|${sh}|${i}`, { w, d, sh, i, item });
+    }
+  }
+}
+
+function overlayUnsaved(dailyWork) {
+  for (const entry of unsaved.values()) {
+    const day = dailyWork.weeks[entry.w]?.days[entry.d];
+    if (!day) continue; // a whole missing day is added from memory by the add-only merge
+    if (entry.item === undefined) { day.submittedAt = entry.submittedAt; continue; }
+    const items = day.sheets[entry.sh]?.items;
+    if (items) items[entry.i] = { ...entry.item };
+  }
+  return dailyWork;
+}
+
+// The latest readable main wins conflicts. Memory contributes only absent answers.
 export function commit(current, change, { core = true, ink = false, keep = null } = {}) {
-  if (savedContentLevel() > CONTENT_LEVEL) {
+  const main = readMain();
+  if (level(main?.contentLevel) > CONTENT_LEVEL) {
     return { store: current, core: { ok: false, stale: true, evictedInk: false }, ink: null };
   }
-  let hasMain = false;
-  try { hasMain = JSON.parse(localStorage.getItem(KEY)) !== null; } catch { /* use in-memory copy */ }
-  const latest = coreSaved && hasMain ? readCore() : null;
-  const next = change({ ...(latest || current), drawings: current.drawings });
+  const latest = mergeBackup(main);
+  const base = latest ? { ...latest,
+    dailyWork: overlayUnsaved(mergeDailyWork(latest.dailyWork, current.dailyWork)),
+    track: latest.track ?? current.track,
+    parent: !latest.parent.pinHash && current.parent?.pinHash ? current.parent : latest.parent,
+    drawings: current.drawings } : current;
+  const changed = change(base);
+  const next = { ...changed, track: changed.track ?? current.track ?? latest?.track };
   const result = { store: next, core: null, ink: null };
-  if (core) { result.core = saveCore(next); coreSaved = result.core.ok; }
+  if (core) result.core = saveCore(next);
   if (result.core?.stale) return { store: current, core: result.core, ink: null };
+  if (result.core && !result.core.ok) noteUnsaved(latest?.dailyWork ?? normalize(null, { ink: false }).dailyWork, next.dailyWork);
   if (ink) result.ink = saveInk(next, keep);
   return result;
 }
 
-// The newest saved answers as a full store, keeping this tab's drawings; null if there is nothing newer
-// to adopt (nothing saved, unreadable, or this tab holds answers that could not be saved yet).
 export function refreshed(current) {
-  if (!coreSaved) return null;
   const latest = readCore();
-  return latest ? { ...latest, drawings: current.drawings } : null;
+  return latest ? { ...latest, track: latest.track ?? current.track,
+    parent: !latest.parent.pinHash && current.parent?.pinHash ? current.parent : latest.parent,
+    dailyWork: overlayUnsaved(mergeDailyWork(latest.dailyWork, current.dailyWork)), drawings: current.drawings } : null;
 }
 
 // Records (or overwrites) one day's status snapshot. Call this whenever a day's status is computed

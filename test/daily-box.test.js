@@ -71,7 +71,7 @@ for (const values of [correct, [...correct, '20', '4', '30', '5'], [null, '', '1
 assert.equal(saveCore(savedStore(['1', 2, '3', '4', '5'])).ok, true);
 assert.equal(load().dailyWork.weeks['week-19'].days.monday.sheets.math.items['3'].value, null);
 assert.equal(saveCore({ ...emptyStore(), track: 'guided', dailyWork: { weeks: { 'week-19': { days: { monday: { sheets: { math: { items: {} } }, submittedAt: null } } } } } }).ok, true);
-assert.deepEqual(load().dailyWork.weeks['week-19'].days.monday.sheets.math.items, {});
+assert.equal(load().dailyWork.weeks['week-19'].days.monday.sheets.math.items['3'].value, null);
 const hub = dailyWorkHtml({ track: 'guided', dailyWork: { weeks: {} } }, { content: content(item('parts')), todayIso: '2026-11-16' });
 assert.equal((hub.match(/data-kind="box"/g) || []).length, 5);
 const parentStore = { ...savedStore(correct), parent: { ...emptyStore().parent, unlockedUntil: Date.now() + 60000 } };

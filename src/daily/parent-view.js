@@ -11,6 +11,7 @@ import { canPayExactly, choiceLabel, coinCounts, coinSummary, coinTotal, display
 import { checkParentPin, hasParentPin, parentUnlocked, recentPinResets, setParentPin } from './pin.js';
 import { dayStatus } from './calendar.js';
 import { sheetsForDay } from './sheet-view.js';
+import { answerCount, countText } from './backup-file.js';
 import { choreWaitingCount, renderChoresParent } from './chores-parent.js';
 
 const DAY_KEYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
@@ -162,8 +163,11 @@ function recoveryNotice(store, now = Date.now()) {
   });
   if (!recent.length) return '';
   const entry = recent[recent.length - 1];
-  const weeks = entry.weeks.map((id) => `Week ${String(id).replace(/^week-/, '')}`).join(', ');
-  return `<p class="cqd-pin-notice" role="status">Saved answers for ${esc(weeks)} were restored from this iPad's backup copy on ${esc(new Date(entry.at).toLocaleString())}. An old copy of the page had erased them.</p>`;
+  // 'week-0' marks the boy, PIN and calendar history coming back (no answers), not a real week.
+  const weekIds = entry.weeks.filter((id) => id !== 'week-0');
+  const weeks = weekIds.map((id) => `Week ${String(id).replace(/^week-/, '')}`).join(', ');
+  const what = [weekIds.length ? `Saved answers for ${weeks}` : '', weekIds.length < entry.weeks.length ? `${weekIds.length ? 'and this' : 'This'} iPad's settings (which boy, the PIN and the calendar colors)` : ''].filter(Boolean).join(' ');
+  return `<p class="cqd-pin-notice" role="status">${esc(what)} were restored from this iPad's backup copy on ${esc(new Date(entry.at).toLocaleString())}. Something had emptied this iPad's saved data, so check that nothing is missing.</p>`;
 }
 
 function parentNotices(store, now) { return pinResetNotice(store, now) + recoveryNotice(store, now); }
@@ -294,5 +298,12 @@ export function renderParent(store, state, todayIso, now = Date.now(), content =
   const switchHtml = `<div class="cqd-chore-parent-switch" role="group" aria-label="Parent Mode view">
     <button type="button" data-action="chores-view-work" aria-label="Check work" aria-pressed="${state.view !== 'chores'}">Check work</button>
     <button type="button" data-action="chores-view-chores" aria-label="Chores${count ? `, ${count} to check` : ''}" aria-pressed="${state.view === 'chores'}">Chores${count ? ` <span class="cqd-chore-parent-badge">${count} to check</span>` : ''}</button></div>`;
-  return `${switchHtml}${state.view === 'chores' ? `${parentNotices(store, now)}${renderChoresParent(store, state, todayIso)}` : checkWorkHtml(store, state, todayIso, content, now)}`;
+  const pending = state.pendingBackup;
+  const confirmation = pending ? `<p>This file was saved ${esc(new Date(pending.savedAt).toLocaleString())}. It has ${countText(pending.dailyWork)} for the ${pending.track === 'guided' ? 'younger' : 'older'} iPad.${pending.track !== store.track ? ' This is a different iPad. Tap again to confirm.' : ''}</p><button type="button" class="cqd-button cqd-primary" data-action="daily-restore-confirm">${pending.track !== store.track && !state.crossTrackConfirmed ? 'Confirm different iPad' : 'Add missing work'}</button>` : '';
+  const backup = `<section class="cqd-parent"><h2>Backup</h2><p>Last backup file saved: ${esc(store.lastBackupFileAt ? new Date(store.lastBackupFileAt).toLocaleString() : 'never')}</p><p>Saved on this iPad: ${countText(store.dailyWork)}, storage in use since ${esc(store.storageStartedAt ? new Date(store.storageStartedAt).toLocaleDateString() : 'unknown')}</p><button type="button" class="cqd-button" data-action="daily-backup-save">Save a backup file</button><p><input type="file" accept=".json,application/json" data-daily-backup-file aria-label="Backup file"><button type="button" class="cqd-button" data-action="daily-backup-restore">Restore from a backup file</button></p>${confirmation}<p role="status">${esc(state.dailyBackupMessage || '')}</p></section>`;
+  const lastFile = Date.parse(store.lastBackupFileAt);
+  const stale = !Number.isFinite(lastFile) || now - lastFile > 7 * 86400000;
+  const nudge = stale && answerCount(store.dailyWork) > 0
+    ? `<p class="cqd-pin-notice" role="status" data-backup-nudge>${Number.isFinite(lastFile) ? `The last backup file was saved ${esc(new Date(lastFile).toLocaleDateString())}.` : 'No backup file has been saved from this iPad yet.'} Save one now: the Backup section is at the bottom of this page.</p>` : '';
+  return `${switchHtml}${nudge}${state.view === 'chores' ? `${parentNotices(store, now)}${renderChoresParent(store, state, todayIso)}` : checkWorkHtml(store, state, todayIso, content, now)}${backup}`;
 }

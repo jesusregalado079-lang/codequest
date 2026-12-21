@@ -36,4 +36,19 @@ const recent = { ...base, recoveries: [{ at: new Date(NOW - 86400000).toISOStrin
 assert.ok(render(recent).includes('Saved answers for Week 23 were restored from this iPad'));
 const old = { ...base, recoveries: [{ at: new Date(NOW - 31 * 86400000).toISOString(), weeks: ['week-23'] }] };
 assert.ok(!render(old).includes('restored from this iPad'));
+// Settings-only recovery (boy, PIN, calendar colors) must not print "Week 0".
+const settings = { ...base, recoveries: [{ at: new Date(NOW - 86400000).toISOString(), weeks: ['week-0'] }] };
+assert.ok(render(settings).includes('settings (which boy, the PIN and the calendar colors) were restored'));
+assert.ok(!render(settings).includes('Week 0'));
+const both = { ...base, recoveries: [{ at: new Date(NOW - 86400000).toISOString(), weeks: ['week-23', 'week-0'] }] };
+assert.ok(render(both).includes('Saved answers for Week 23 and this iPad'));
+// Backup reminder at the top of Parent Mode: only once there are answers, and only when no file in 7 days.
+const withAnswer = (extra) => ({ ...base, ...extra, dailyWork: { weeks: { 'week-23': { days: { monday: { sheets: { math: { items: { 1: { value: '5', status: 'answered', checkedAt: null } } } }, submittedAt: null } } } } } });
+assert.ok(!render(base).includes('data-backup-nudge'), 'no answers, no nudge');
+assert.ok(render(withAnswer({})).includes('No backup file has been saved from this iPad yet.'));
+assert.ok(!render(withAnswer({ lastBackupFileAt: new Date(NOW - 2 * 86400000).toISOString() })).includes('data-backup-nudge'), 'fresh file, no nudge');
+assert.ok(render(withAnswer({ lastBackupFileAt: new Date(NOW - 8 * 86400000).toISOString() })).includes('The last backup file was saved'));
+const { countText } = await import('../src/daily/backup-file.js');
+assert.equal(countText(withAnswer({}).dailyWork), '1 answer across 1 week');
+assert.equal(countText({ weeks: {} }), '0 answers across 0 weeks');
 console.log('ok — stale alert and Parent Mode recovery notice');
