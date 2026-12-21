@@ -1,7 +1,7 @@
 // What a grown-up sees for each payday in Parent Mode: the date, what he earned, the bills and coins he entered, the
 // three jars, whether he finished, and for each question whether he got it right the first time, needed a hint, needed
 // the worked example, or got stuck. Nobody has to mark anything. It never shows what he typed for a question he missed.
-import { describePieces, formatMoney } from './logic.js';
+import { describePieces, formatMoney, jarsFor } from './logic.js';
 import { outcomes } from './session.js';
 
 const esc = (value) => String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
@@ -33,10 +33,11 @@ const ORDER = Object.keys(QUESTION_LABELS);
 export function summarize(session) {
   const questions = outcomes(session)
     .sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key))
-    .map((q) => ({ key: q.key, label: QUESTION_LABELS[q.key] || q.key, outcome: q.outcome, outcomeLabel: OUTCOME_LABELS[q.outcome], misses: q.misses }));
+    .map((q) => ({ key: q.key, label: q.key === 'add' && jarsFor((session.dateIso || session.startedAt.slice(0, 10))).length === 2 ? 'Adding the two jars together' : QUESTION_LABELS[q.key] || q.key, outcome: q.outcome, outcomeLabel: OUTCOME_LABELS[q.outcome], misses: q.misses }));
   return {
     id: session.id,
     startedAt: session.startedAt,
+    dateIso: session.dateIso,
     earned: session.earned,
     handed: session.earned === null ? null : describePieces(session.handed),
     jars: session.jars,
@@ -55,7 +56,7 @@ function dateText(iso) {
 
 function card(session) {
   const s = summarize(session);
-  const jars = s.jars ? `<p class="cqd-payday-jars">Give ${formatMoney(s.jars.give)} · Save ${formatMoney(s.jars.save)} · Spend ${formatMoney(s.jars.spend)}</p>` : '';
+  const jars = s.jars ? `<p class="cqd-payday-jars">${jarsFor((s.dateIso || s.startedAt.slice(0, 10))).map((jar) => `${jar.name} ${formatMoney(s.jars[jar.id])}`).join(' · ')}</p>` : '';
   const stuck = s.stuck.length
     ? `<p class="cqd-payday-stuck"><strong>Stuck on:</strong> ${s.stuck.map((q) => esc(q.label)).join('; ')}${s.stuck.some((q) => q.key === 'handed') ? `. He had ${esc(describePieces(session.handed))} entered for ${formatMoney(session.earned)}.` : '.'}</p>` : '';
   return `<article class="cqd-payday-card" data-status="${s.status}">

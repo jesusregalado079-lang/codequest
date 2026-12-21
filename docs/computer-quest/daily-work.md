@@ -405,3 +405,7 @@ Page pen pauses and its ink is hidden while any scratch box is open. Draw, Pen, 
 ### Reading sheets (passage + adult checkbox)
 
 A `reading` sheet may include a plain-string `passage` field in its optional `extra` object. Separate story paragraphs with `\n\n`; the story stays visible above the questions on the kid and parent pages. An `Item(id, 'checkbox', prompt)` records that an adult listened to the reading. Tapping it stores the string `'checked'`; tapping again stores `null`. It counts toward submit readiness, but only a parent marks it Correct or Incorrect.
+
+### Money plan from January 2027
+
+Paid chore weeks use their Monday date. Weeks before 2027-01-01 keep Give 10%, Save 20%, Spend 70%. Weeks from 2027-01-04 use Save 20% and Spend 80%, with no Give jar. The Payday Helper uses the current local date. Months before 2027-01 keep their original money page and stored Give entries. Change the new split in `MONEY_SPLIT_2027` in `src/payday/logic.js`. Parent Mode shows a one-time, per-iPad reminder to talk with each boy about his new money plan; dismissing it saves the date.

@@ -1,6 +1,7 @@
 // Parent Mode chore screens. HTML only: actions and storage live in app.js.
 import { activeJobs, catalogFor, dayEntries, monthKey, monthRightAmounts, savingsSoFarCents, splitCents, summarize, weekDates, weekEntries, weekMonday } from './chores.js';
 import { choresOf } from './store.js';
+import { MONEY_SPLIT_2027 } from '../payday/logic.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 const money = (cents) => `$${(cents / 100).toFixed(2)}`;
@@ -82,8 +83,8 @@ function checkHtml(store, state, todayIso) {
 
 function mathParentHtml(chores, monday, total, split) {
   const math = chores.math[monday];
-  const rows = [['Total', 'totalCents', total], ['Give 10%', 'giveCents', split?.give],
-    ['Save 20%', 'saveCents', split?.save], ['Spend 70%', 'spendCents', split?.spend]];
+  const rows = [['Total', 'totalCents', total], ...(monday < '2027-01-01' ? [['Give 10%', 'giveCents', split?.give]] : []),
+    [monday < '2027-01-01' ? 'Save 20%' : `Save ${MONEY_SPLIT_2027.save}%`, 'saveCents', split?.save], [monday < '2027-01-01' ? 'Spend 70%' : `Spend ${MONEY_SPLIT_2027.spend}%`, 'spendCents', split?.spend]];
   return `<section class="cqd-chore-parent-math"><h3>His money math</h3>
     ${math ? `<div class="cqd-chore-parent-table-wrap"><table><thead><tr><th></th><th>He wrote</th><th>Right amount</th></tr></thead><tbody>
     ${rows.map(([label, key, right]) => `<tr><th>${label}</th><td>${math[key] === null ? '—' : `${money(math[key])}${math[key] === right ? ' ✓' : ''}`}</td><td>${right === undefined ? '—' : money(right)}</td></tr>`).join('')}
@@ -93,7 +94,7 @@ function mathParentHtml(chores, monday, total, split) {
 function moneyPageParentHtml(chores, month) {
   const record = (chores.months || {})[month];
   const right = monthRightAmounts(chores, month);
-  const rows = [['Total earned', 'totalEarnedCents', right.earned], ['Total given', 'totalGivenCents', right.given],
+  const rows = [['Total earned', 'totalEarnedCents', right.earned], ...(month < '2027-01' ? [['Total given', 'totalGivenCents', right.given]] : []),
     ['Total saved', 'totalSavedCents', right.saved], ['Total spent', 'totalSpentCents', right.spent],
     ['Savings I have now', 'savingsNowCents', right.savingsNow]];
   const moneyLine = (label, key) => `<p><strong>${label}</strong> ${record[key] === null ? '—' : money(record[key])}</p>`;
@@ -134,7 +135,7 @@ function payHtml(store, state, todayIso) {
   const sum = summarize(entries);
   const paid = chores.paid[state.weekMonday];
   const totalCents = paid ? paid.cents : sum.confirmedCents;
-  const split = totalCents <= 100000 ? splitCents(totalCents) : null;
+  const split = totalCents <= 100000 ? splitCents(totalCents, state.weekMonday) : null;
   const history = Object.entries(chores.paid).sort(([a], [b]) => b.localeCompare(a));
   const month = monthKey(todayIso);
   const monthSum = summarize(Object.values(chores.entries).filter((entry) => monthKey(entry.date) === month && entry.date <= todayIso));
@@ -143,7 +144,7 @@ function payHtml(store, state, todayIso) {
     return `<tr><th>${esc(dayLabel(date))}</th><td>${day.confirmedJobs + day.waitingJobs + day.declinedJobs}</td><td>${day.declinedJobs}</td><td>${money(day.confirmedCents)}</td></tr>`;
   }).join('')}<tr class="is-total"><th>Week</th><td>${entries.length}</td><td>${sum.declinedJobs}</td><td>${money(sum.confirmedCents)}</td></tr></tbody></table></div>
   ${mathParentHtml(chores, state.weekMonday, totalCents, split)}
-  ${split ? `<div class="cqd-chore-parent-split"><div><strong>${money(split.give)}</strong><small>Give 10%</small></div><div><strong>${money(split.save)}</strong><small>Save 20%</small></div><div><strong>${money(split.spend)}</strong><small>Spend 70%</small></div></div><p class="cqd-chore-parent-note">The 10/20/70 split is a guide.</p>` : '<p class="cqd-chore-parent-note">Guide unavailable for this amount.</p>'}</section>
+  ${split ? `<div class="cqd-chore-parent-split${state.weekMonday < '2027-01-01' ? '' : ' is-two'}">${state.weekMonday < '2027-01-01' ? `<div><strong>${money(split.give)}</strong><small>Give 10%</small></div>` : ''}<div><strong>${money(split.save)}</strong><small>Save ${state.weekMonday < '2027-01-01' ? 20 : MONEY_SPLIT_2027.save}%</small></div><div><strong>${money(split.spend)}</strong><small>Spend ${state.weekMonday < '2027-01-01' ? 70 : MONEY_SPLIT_2027.spend}%</small></div></div><p class="cqd-chore-parent-note">The ${state.weekMonday < '2027-01-01' ? '10/20/70' : `${MONEY_SPLIT_2027.save}/${MONEY_SPLIT_2027.spend}`} split is a guide.</p>` : '<p class="cqd-chore-parent-note">Guide unavailable for this amount.</p>'}</section>
   <section class="cqd-chore-parent-card"><div class="cqd-chore-parent-pay-actions">${button('chores-pay-week', `Mark the week as paid · ${money(sum.confirmedCents)}`, `${disabled(!!paid || !!sum.waitingJobs || !sum.confirmedJobs)}`, 'is-green')}
   </div>
   ${paid ? '<p>Week paid and locked.</p>' : sum.waitingJobs ? `<p>Check the ${sum.waitingJobs} waiting jobs first.</p>` : !sum.confirmedJobs ? '<p>Nothing confirmed yet.</p>' : '<p>Marking paid locks this week and keeps a record.</p>'}</section>

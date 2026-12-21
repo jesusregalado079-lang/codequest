@@ -187,6 +187,16 @@ export function markCelebrationSeen(store, track, id, nowIso) {
   return { ...store, celebrationsSeen: { ...normalizeCelebrationsSeen(store.celebrationsSeen), [key]: nowIso } };
 }
 
+export function moneyPlanReminderDismissed(store) { return !!normalizeReminders(store?.reminders).moneyPlan2027?.dismissedAt; }
+export function dismissMoneyPlanReminder(store, nowIso) {
+  if (!isValidIsoStamp(nowIso)) return store;
+  return { ...store, reminders: { ...normalizeReminders(store.reminders), moneyPlan2027: { dismissedAt: nowIso } } };
+}
+function normalizeReminders(value) {
+  const at = object(object(value).moneyPlan2027).dismissedAt;
+  return isValidIsoStamp(at) ? { moneyPlan2027: { dismissedAt: at } } : {};
+}
+
 function normalizeRecoveries(value) {
   if (!Array.isArray(value)) return [];
   return value.filter((entry) => entry && typeof entry === 'object' && isValidIsoStamp(entry.at) && Array.isArray(entry.weeks))
@@ -230,6 +240,7 @@ export function normalize(value, { ink = true } = {}) {
     ...(Object.prototype.hasOwnProperty.call(s, 'celebrationsSeen') ? { celebrationsSeen: normalizeCelebrationsSeen(s.celebrationsSeen) } : {}),
     // Same rule for chores: an iPad that has never logged one keeps the exact legacy store shape.
     ...(Object.prototype.hasOwnProperty.call(s, 'chores') ? { chores: normalizeChores(s.chores) } : {}),
+    ...(Object.prototype.hasOwnProperty.call(s, 'reminders') ? { reminders: normalizeReminders(s.reminders) } : {}),
     ...(isValidIsoStamp(s.storageStartedAt) ? { storageStartedAt: s.storageStartedAt } : {}),
     ...(isValidIsoStamp(s.lastBackupFileAt) ? { lastBackupFileAt: s.lastBackupFileAt } : {}),
   };
@@ -277,6 +288,7 @@ function mergeBackup(main) {
   const core = main || normalize(null, { ink: false });
   const repaired = new Set();
   core.dailyWork = mergeDailyWork(core.dailyWork, backup.dailyWork, repaired);
+  if (!moneyPlanReminderDismissed(core) && moneyPlanReminderDismissed(backup)) { core.reminders = backup.reminders; repaired.add('week-0'); }
   if (!core.track && backup.hasTrack && backup.track) { core.track = backup.track; repaired.add('week-0'); }
   if (!core.parent.pinHash && !core.parent.resets.length && backup.hasParent && backup.parent.pinHash) { core.parent = backup.parent; repaired.add('week-0'); }
   if (!Object.keys(core.history).length && backup.hasHistory && Object.keys(backup.history).length) { core.history = backup.history; repaired.add('week-0'); }
@@ -373,7 +385,8 @@ export function saveCore(store) {
     const backup = { savedAt: new Date().toISOString(), contentLevel: core.contentLevel,
       dailyWork: mergeDailyWork(core.dailyWork, old?.dailyWork), track: core.track ?? old?.track ?? null,
       parent: { pinHash: core.parent.resets.length ? core.parent.pinHash : core.parent.pinHash ?? old?.parent.pinHash ?? null, pinSalt: core.parent.resets.length ? core.parent.pinSalt : core.parent.pinSalt ?? old?.parent.pinSalt ?? null, resets: core.parent.resets.length ? core.parent.resets : old?.parent.resets || [] },
-      history: Object.keys(core.history).length ? core.history : old?.history || {} };
+      history: Object.keys(core.history).length ? core.history : old?.history || {},
+      ...(moneyPlanReminderDismissed(core) || moneyPlanReminderDismissed(old) ? { reminders: moneyPlanReminderDismissed(core) ? core.reminders : old.reminders } : {}) };
     trySet(BACKUP_KEY, JSON.stringify(backup));
   }
   return { ok, evictedInk };

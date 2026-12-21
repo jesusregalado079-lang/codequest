@@ -108,7 +108,7 @@ export function monthRightAmounts(chores, month) {
   for (const monday of mondays) {
     const paid = (chores.paid || {})[monday];
     if (!paid) continue;
-    const jars = jarAmounts(paid.cents);
+    const jars = jarAmounts(paid.cents, monday);
     totals.paidWeeks++;
     totals.earned += paid.cents;
     totals.given += jars.give;
@@ -319,9 +319,9 @@ export function monthTotals(chores, month) {
     ? Object.values(chores.entries).filter((e) => monthKey(e.date) === month) : []);
 }
 export function weekTotals(chores, mondayIso) { return summarize(weekEntries(chores, mondayIso)); }
-export function splitCents(cents) {
+export function splitCents(cents, mondayIso) {
   if (!priceOk(cents)) throw new RangeError('Invalid cents');
-  return jarAmounts(cents);
+  return jarAmounts(cents, mondayIso);
 }
 export function payWeek(chores, mondayIso, nowIso) {
   if (!validMonday(mondayIso) || !validStamp(nowIso)) return error('Invalid payment');
@@ -350,7 +350,7 @@ export function parseMoneyInput(text) {
 export function weekMathEditable(chores, mondayIso, todayIso) {
   if (!validMonday(mondayIso) || !isIso(todayIso) || mondayIso > weekMonday(todayIso)) return false;
   const math = chores.math?.[mondayIso];
-  return !chores.paid[mondayIso] || !math || ['totalCents', 'giveCents', 'saveCents', 'spendCents'].some((key) => math[key] === null);
+  return !chores.paid[mondayIso] || !math || ['totalCents', ...(mondayIso < '2027-01-01' ? ['giveCents'] : []), 'saveCents', 'spendCents'].some((key) => math[key] === null);
 }
 export function saveWeekMath(chores, mondayIso, values, { todayIso, nowIso } = {}) {
   if (!weekMathEditable(chores, mondayIso, todayIso) || !validStamp(nowIso)) return error('Week math is locked');
@@ -381,7 +381,7 @@ export function setSavingsStatus(chores, id, status, nowIso) {
     [id]: { ...record, status, checkedAt: nowIso } } } };
 }
 export function savingsSoFarCents(chores) {
-  return Object.values(chores.paid).reduce((sum, paid) => sum + jarAmounts(paid.cents).save, 0)
+  return Object.entries(chores.paid).reduce((sum, [monday, paid]) => sum + jarAmounts(paid.cents, monday).save, 0)
     - Object.values(chores.savingsUsed).filter((item) => item.status === 'approved').reduce((sum, item) => sum + item.cents, 0);
 }
 

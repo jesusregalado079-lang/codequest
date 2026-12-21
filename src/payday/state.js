@@ -1,7 +1,7 @@
 // Saving the Payday Helper: normalising what comes back from localStorage (never trust it), and the small pure
 // helpers the iPad page uses to start, act on and close paydays. The newest payday is first; at most 30 are kept.
 import {
-  MAX_EARNED, MAX_REPLACEMENT, canBreak, cleanPieces, conserved, emptyPieces, isPieceId, jarAmounts, selectionFits, smallerIds,
+  MAX_EARNED, MAX_REPLACEMENT, canBreak, cleanPieces, conserved, emptyPieces, isPieceId, jarAmounts, jarsFor, selectionFits, smallerIds,
 } from './logic.js';
 import { PHASES, SCREENS, act, newSession } from './session.js';
 
@@ -55,18 +55,18 @@ export function normalizeSession(raw) {
   const earned = Number.isInteger(o.earned) && o.earned >= 1 && o.earned <= MAX_EARNED ? o.earned : null;
   if (o.screen !== 'earn' && earned === null) return null;
   const beyond = ['jars', 'add', 'make', 'spend', 'done'].includes(o.screen);
-  const jars = beyond ? jarAmounts(earned) : null;
+  const jars = beyond ? jarAmounts(earned, (o.dateIso || o.startedAt.slice(0, 10))) : null;
   const built = { give: object(o.built).give ? cleanPieces(o.built.give) : null, save: object(o.built).save ? cleanPieces(o.built.save) : null };
   const hand = cleanPieces(o.hand);
   if (beyond) {
     if (o.screen === 'jars' || o.screen === 'add') { built.give = null; built.save = null; }
     const jar = o.screen === 'make' ? (o.jar === 'save' ? 'save' : 'give') : null;
-    if (o.screen === 'make' && jar === 'save' && !built.give) return null;
-    if ((o.screen === 'spend' || o.screen === 'done') && !(built.give && built.save)) return null;
+    if (o.screen === 'make' && jar === 'save' && jarsFor((o.dateIso || o.startedAt.slice(0, 10))).length === 3 && !built.give) return null;
+    if ((o.screen === 'spend' || o.screen === 'done') && !(built.save && (jarsFor((o.dateIso || o.startedAt.slice(0, 10))).length === 2 || built.give))) return null;
     // the money in his hand plus the jars he has built must be exactly what he earned
     if (!conserved(earned, hand, [built.give, built.save].filter(Boolean))) return null;
   }
-  const jar = o.screen === 'spend' || o.screen === 'done' ? 'spend' : (o.jar === 'save' ? 'save' : 'give');
+  const jar = o.screen === 'spend' || o.screen === 'done' ? 'spend' : (o.jar === 'save' || jarsFor((o.dateIso || o.startedAt.slice(0, 10))).length === 2 ? 'save' : 'give');
   let phase = PHASES.includes(o.phase) ? o.phase : 'can';
   const breaking = canBreak(o.breaking) && hand[o.breaking] > 0 ? o.breaking : null;
   if (phase === 'replace' && !breaking) phase = 'pick';
@@ -76,12 +76,13 @@ export function normalizeSession(raw) {
   allowed.forEach((id) => { replacement[id] = rawReplacement[id]; });
   const rawSelection = cleanPieces(o.selection);
   const selection = selectionFits(hand, rawSelection) ? rawSelection : emptyPieces();
-  const tray = Array.isArray(o.tray) ? [...new Set(o.tray.filter((item) => JARS.includes(item)))] : [];
+  const tray = Array.isArray(o.tray) ? [...new Set(o.tray.filter((item) => jarsFor((o.dateIso || o.startedAt.slice(0, 10))).some((jar) => jar.id === item)))] : [];
   const handed = cleanPieces(o.handed, 20);
   return {
     v: 1,
     id: o.id,
     startedAt: o.startedAt,
+    ...(o.dateIso && /^\d{4}-\d{2}-\d{2}$/.test(o.dateIso) ? { dateIso: o.dateIso } : {}),
     finishedAt: o.screen === 'done' && isoLike(o.finishedAt) ? o.finishedAt : null,
     abandoned: o.abandoned === true && o.screen !== 'done',
     screen: o.screen,

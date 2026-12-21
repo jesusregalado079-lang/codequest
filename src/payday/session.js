@@ -8,7 +8,7 @@
 // a hint again, then "show this screen to a grown-up" on the fourth miss in a row.
 import {
   MAX_HANDED, MAX_REPLACEMENT, PIECE_IDS, addJarsExampleLine, applyBreak, canBreak, canMake, checkJar, checkReplacement, cleanPieces,
-  conserved, emptyPieces, formatMoney, isPieceId, jarAmounts, matchCheck, parseDollars, parseEarned, pickExample, pieceCents, piecesTotal,
+  conserved, emptyPieces, formatMoney, isPieceId, jarAmounts, jarsFor, matchCheck, parseDollars, parseEarned, pickExample, pieceCents, piecesTotal,
   smallerIds, takeFromHand, workedExampleLines,
 } from './logic.js';
 
@@ -26,11 +26,12 @@ export const COPY = Object.freeze({
 
 const emptyQuestion = () => ({ misses: 0, streak: 0, hint: false, example: false, stuck: false, ok: false });
 
-export function newSession(now) {
+export function newSession(now, dateIso = now.slice(0, 10)) {
   return {
     v: 1,
     id: `pd-${now}`,
     startedAt: now,
+    dateIso,
     finishedAt: null,
     abandoned: false,
     screen: 'earn',
@@ -39,7 +40,7 @@ export function newSession(now) {
     jars: null,
     hand: emptyPieces(),
     built: { give: null, save: null },
-    jar: 'give',
+    jar: jarsFor(dateIso)[0].id,
     phase: 'can',
     breaking: null,
     replacement: emptyPieces(),
@@ -54,6 +55,8 @@ const copy = (state) => JSON.parse(JSON.stringify(state));
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const jarName = (jar) => (jar === 'give' ? 'Give' : jar === 'save' ? 'Save' : 'Spend');
 const target = (state) => (state.jars ? state.jars[state.jar] : 0);
+const active = (state) => jarsFor(state.dateIso || state.startedAt.slice(0, 10));
+const buildJars = (state) => active(state).filter((jar) => jar.id !== 'spend').map((jar) => jar.id);
 
 // The key a question is tracked under, so the parent summary can say "stuck on Save: which piece to break".
 export const questionKeys = (state) => {
@@ -107,7 +110,7 @@ function plainMiss(state, key, text, extra) {
 
 const invariant = (state) => {
   if (state.earned === null || !state.jars || state.screen === 'earn' || state.screen === 'handed' || state.screen === 'recap' || state.screen === 'jars' || state.screen === 'add') return;
-  const built = ['give', 'save'].map((jar) => state.built[jar]).filter(Boolean);
+  const built = buildJars(state).map((jar) => state.built[jar]).filter(Boolean);
   if (!conserved(state.earned, state.hand, built)) throw new Error('payday: the money in his hand and jars no longer adds up to what he earned');
 };
 
@@ -188,7 +191,7 @@ export function act(prev, action, now) {
     }
     case 'recap-yes': {
       if (state.screen !== 'recap') return prev;
-      state.jars = jarAmounts(state.earned);
+      state.jars = jarAmounts(state.earned, (state.dateIso || state.startedAt.slice(0, 10)));
       state.hand = cleanPieces(state.handed);
       state.built = { give: null, save: null };
       state.screen = 'jars';
@@ -203,7 +206,7 @@ export function act(prev, action, now) {
       return state;
     }
     case 'tray-add': {
-      if (state.screen !== 'add' || !['give', 'save', 'spend'].includes(action.jar) || state.tray.includes(action.jar)) return prev;
+      if (state.screen !== 'add' || !active(state).some((jar) => jar.id === action.jar) || state.tray.includes(action.jar)) return prev;
       state.tray = [...state.tray, action.jar];
       return state;
     }
@@ -218,10 +221,10 @@ export function act(prev, action, now) {
       if (typed === state.earned) {
         state.screen = 'make';
         state.tray = [];
-        enterJar(state, 'give');
+        enterJar(state, buildJars(state)[0]);
         return ok(state, 'add', `Yes! That is the ${formatMoney(state.earned)} you earned.`);
       }
-      return miss(state, 'add', COPY.addHint, () => [addJarsExampleLine(exampleFor(state))]);
+      return miss(state, 'add', (active(state).length === 2 ? 'Add Save and Spend. Together they equal what you earned.' : COPY.addHint), () => [addJarsExampleLine(exampleFor(state), (state.dateIso || state.startedAt.slice(0, 10)))]);
     }
 
     // ----- Step 5: make Give, then Save -----
@@ -235,13 +238,13 @@ export function act(prev, action, now) {
         state.selection = emptyPieces();
         return ok(state, key, null);
       }
-      return miss(state, key, `Pick some pieces from your hand and add them up. Is there any group that makes exactly ${formatMoney(target(state))}?`, () => workedExampleLines(exampleFor(state)));
+      return miss(state, key, `Pick some pieces from your hand and add them up. Is there any group that makes exactly ${formatMoney(target(state))}?`, () => workedExampleLines(exampleFor(state), (state.dateIso || state.startedAt.slice(0, 10))));
     }
     case 'pick-piece': {
       if (state.screen !== 'make' || state.phase !== 'pick') return prev;
       if (!canBreak(action.id) || !(state.hand[action.id] > 0)) {
         if (!isPieceId(action.id)) return prev;
-        return miss(state, key, COPY.pickHint, () => workedExampleLines(exampleFor(state)));
+        return miss(state, key, COPY.pickHint, () => workedExampleLines(exampleFor(state), (state.dateIso || state.startedAt.slice(0, 10))));
       }
       state.breaking = action.id;
       state.replacement = emptyPieces();
@@ -271,7 +274,7 @@ export function act(prev, action, now) {
         return ok(state, key, 'Nice. Those pieces are worth the same. Your hand has changed.');
       }
       const hint = `The pieces you asked for add up to ${formatMoney(check.total)}. The piece you are breaking is worth ${formatMoney(check.target)}. Change the pieces so they add up to the same amount.`;
-      return miss(state, key, hint, () => workedExampleLines(exampleFor(state)));
+      return miss(state, key, hint, () => workedExampleLines(exampleFor(state), (state.dateIso || state.startedAt.slice(0, 10))));
     }
     case 'jar-add': {
       if (state.screen !== 'make' || state.phase !== 'build' || !isPieceId(action.id)) return prev;
@@ -301,7 +304,7 @@ export function act(prev, action, now) {
         return ok(state, key, `Your ${jarName(state.jar)} jar has ${formatMoney(check.total)}. That is exactly right.`);
       }
       const hint = `Your jar has ${formatMoney(check.total)} in it, but this jar needs ${formatMoney(check.target)}. Take out a piece or swap one.`;
-      return miss(state, key, hint, () => workedExampleLines(exampleFor(state)));
+      return miss(state, key, hint, () => workedExampleLines(exampleFor(state), (state.dateIso || state.startedAt.slice(0, 10))));
     }
     case 'jar-next': {
       if (state.screen !== 'make' || state.phase !== 'built') return prev;
@@ -334,7 +337,7 @@ export function act(prev, action, now) {
         invariant(state);
         return ok(state, 'spend', `That is exactly your Spend jar: ${formatMoney(state.jars.spend)}.`);
       }
-      return miss(state, 'spend', COPY.spendHint, () => workedExampleLines(exampleFor(state)));
+      return miss(state, 'spend', COPY.spendHint, () => workedExampleLines(exampleFor(state), (state.dateIso || state.startedAt.slice(0, 10))));
     }
     default: return prev;
   }

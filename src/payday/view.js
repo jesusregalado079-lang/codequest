@@ -2,7 +2,7 @@
 // session.js; every tap is a data-action that app.js turns into a session action. Kid-facing text rules (spec v2): never
 // name a person, never say easy/guided/hard/standard, never show the answer to the question he is on, money in dollars.
 import {
-  MAX_HANDED, MAX_REPLACEMENT, PIECES, PIECE_IDS, describePieces, formatMoney, pieceCents, pieceName, piecesTotal,
+  MAX_HANDED, MAX_REPLACEMENT, PIECES, PIECE_IDS, describePieces, formatMoney, jarsFor, pieceCents, pieceName, piecesTotal,
 } from './logic.js';
 import { COPY, view as derive } from './session.js';
 
@@ -10,7 +10,10 @@ const esc = (value) => String(value).replace(/[&<>"']/g, (char) => `&#${char.cha
 const FACE = { quarter: '25¢', dime: '10¢', nickel: '5¢', penny: '1¢' };
 const isBill = (id) => /^b\d+$/.test(id);
 const JAR_NAMES = { give: 'Give', save: 'Save', spend: 'Spend' };
-const JAR_PERCENT = { give: 10, save: 20, spend: 70 };
+const active = (state) => jarsFor((state.dateIso || state.startedAt.slice(0, 10)));
+const twoJars = (state) => active(state).length === 2;
+const jarIds = (state) => active(state).map((jar) => jar.id);
+const jarPercent = (state, id) => active(state).find((jar) => jar.id === id).percent;
 const STEP_OF = { earn: 1, handed: 2, recap: 2, jars: 3, add: 4, make: 5, spend: 5, done: 5 };
 const STEP_NAMES = ['Earned', 'Handed', 'Jars', 'Add', 'Make'];
 
@@ -109,17 +112,17 @@ function recapScreen(state) {
 }
 
 function jarsScreen(state) {
-  return `<h1>Your three jars</h1>
+  return `<h1>Your ${twoJars(state) ? 'two' : 'three'} jars</h1>
     <p class="pd-lead">Here is how your money is split.</p>
-    <ul class="pd-jars">${['give', 'save', 'spend'].map((jar) => `<li class="pd-jar" data-jar="${jar}"><span class="pd-jar-name">${JAR_NAMES[jar]}</span><span class="pd-jar-pct">(${JAR_PERCENT[jar]}%)</span><strong>${formatMoney(state.jars[jar])}</strong></li>`).join('')}</ul>
+    <ul class="pd-jars">${jarIds(state).map((jar) => `<li class="pd-jar" data-jar="${jar}"><span class="pd-jar-name">${JAR_NAMES[jar]}</span><span class="pd-jar-pct">(${jarPercent(state, jar)}%)</span><strong>${formatMoney(state.jars[jar])}</strong></li>`).join('')}</ul>
     <div class="pd-actions"><button type="button" class="cqd-button cqd-primary" data-action="payday-jars-next">Next</button></div>`;
 }
 
 function addScreen(state, v) {
   const chips = trayChips(state.tray.map((jar) => ({ action: 'payday-tray-remove', data: `data-jar="${jar}"`, label: `Take your ${JAR_NAMES[jar]} jar, ${formatMoney(state.jars[jar])}, out of the tray`, text: `${JAR_NAMES[jar]} ${formatMoney(state.jars[jar])}` })));
   return `<h1>Add the jars</h1>
-    <p class="pd-lead">Add your three jars together. Tap each jar to add it to your tray. What total do you get?</p>
-    <ul class="pd-jars pd-jars-tap">${['give', 'save', 'spend'].map((jar) => `<li><button type="button" class="pd-jar" data-jar="${jar}" data-action="payday-tray-add" ${state.tray.includes(jar) ? 'disabled aria-pressed="true"' : 'aria-pressed="false"'}><span class="pd-jar-name">${JAR_NAMES[jar]}</span><span class="pd-jar-pct">(${JAR_PERCENT[jar]}%)</span><strong>${formatMoney(state.jars[jar])}</strong></button></li>`).join('')}</ul>
+    <p class="pd-lead">Add your ${twoJars(state) ? 'two' : 'three'} jars together. Tap each jar to add it to your tray. What total do you get?</p>
+    <ul class="pd-jars pd-jars-tap">${jarIds(state).map((jar) => `<li><button type="button" class="pd-jar" data-jar="${jar}" data-action="payday-tray-add" ${state.tray.includes(jar) ? 'disabled aria-pressed="true"' : 'aria-pressed="false"'}><span class="pd-jar-name">${JAR_NAMES[jar]}</span><span class="pd-jar-pct">(${jarPercent(state, jar)}%)</span><strong>${formatMoney(state.jars[jar])}</strong></button></li>`).join('')}</ul>
     <div class="pd-tray"><p class="pd-total" aria-live="polite">So far: <strong>${formatMoney(v.trayTotal)}</strong></p>${chips}</div>
     ${moneyField('add', 'My total, in dollars')}
     <div id="pd-note">${note(state.feedback)}</div>
@@ -177,7 +180,7 @@ function makeScreen(state, v) {
 
 function spendScreen(state, v) {
   return `<h1>Your Spend jar</h1>
-    <p class="pd-lead">Your Give and Save jars are done. Look at what is left in your hand. Tap each piece to add it to your tray. What total do you get?</p>
+    <p class="pd-lead">Your ${twoJars(state) ? 'Save jar is' : 'Give and Save jars are'} done. Look at what is left in your hand. Tap each piece to add it to your tray. What total do you get?</p>
     <h2 class="pd-sub">In your hand</h2>
     ${pieces(v.inHand, 'payday-spend-add', (id, n) => `${n} ${pieceName(id, n)} in your hand. Tap to add one to your tray`)}
     <div class="pd-tray"><h2 class="pd-sub">Your tray</h2>${pieces(state.selection, 'payday-spend-remove', (id, n) => `${n} ${pieceName(id, n)} in your tray. Tap to take one back`)}
@@ -189,10 +192,10 @@ function spendScreen(state, v) {
 
 function doneScreen(state) {
   const j = state.jars;
-  return `<h1>All three jars are done</h1>
+  return `<h1>All ${twoJars(state) ? 'two' : 'three'} jars are done</h1>
     <div id="pd-note">${note(state.feedback)}</div>
-    <p class="pd-lead">All three jars are done: Give ${formatMoney(j.give)}, Save ${formatMoney(j.save)}, Spend ${formatMoney(j.spend)}.</p>
-    <ul class="pd-jars pd-jars-done">${['give', 'save', 'spend'].map((jar) => `<li class="pd-jar" data-jar="${jar}"><span class="pd-jar-name">${JAR_NAMES[jar]}</span><strong>${formatMoney(j[jar])}</strong><span class="pd-jar-has">${esc(describePieces(jar === 'spend' ? state.hand : state.built[jar]))}</span></li>`).join('')}</ul>
+    <p class="pd-lead">All ${twoJars(state) ? 'two' : 'three'} jars are done: ${twoJars(state) ? '' : `Give ${formatMoney(j.give)}, `}Save ${formatMoney(j.save)}, Spend ${formatMoney(j.spend)}.</p>
+    <ul class="pd-jars pd-jars-done">${jarIds(state).map((jar) => `<li class="pd-jar" data-jar="${jar}"><span class="pd-jar-name">${JAR_NAMES[jar]}</span><strong>${formatMoney(j[jar])}</strong><span class="pd-jar-has">${esc(describePieces(jar === 'spend' ? state.hand : state.built[jar]))}</span></li>`).join('')}</ul>
     <div class="pd-actions"><button type="button" class="cqd-button cqd-primary" data-action="payday-new">Start a new payday</button><button type="button" class="cqd-button" data-action="back-to-calendar">Back to my week</button></div>`;
 }
 

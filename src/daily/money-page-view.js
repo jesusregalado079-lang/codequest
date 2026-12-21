@@ -1,6 +1,7 @@
 // The boy's monthly paper money page. Amounts here are only what he wrote.
 import { monthKey, monthMondays, monthPageEditable, weekDates, weekMathEditable, weekMonday } from './chores.js';
 import { choresOf } from './store.js';
+import { MONEY_SPLIT_2027 } from '../payday/logic.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 const amount = (cents) => cents === null || cents === undefined ? '' : (cents / 100).toFixed(2);
@@ -64,6 +65,7 @@ export function renderMoneyPage(store, todayIso, requestedMonth) {
   const bounds = moneyPageBounds(store, todayIso);
   const month = typeof requestedMonth === 'string' && requestedMonth >= bounds.earliest && requestedMonth <= bounds.latest && monthMondays(requestedMonth).length ? requestedMonth : bounds.latest;
   const editable = monthPageEditable(chores, month, todayIso);
+  const old = month < '2027-01';
   const record = (chores.months || {})[month];
   const weekCanSave = monthMondays(month).some((monday) => weekMathEditable(chores, monday, todayIso));
   const f = (key) => { const item = monthFields.find((entry) => entry[0] === key); return field(record, item[0], item[1], item[2], editable); };
@@ -71,22 +73,22 @@ export function renderMoneyPage(store, todayIso, requestedMonth) {
     <div class="cqd-sheet-nav"><button type="button" class="cqd-link-button" data-action="back-to-calendar">← Home</button></div>
     <nav class="cqd-money-nav" aria-label="Money page months"><button type="button" data-action="money-month" data-month="${shiftMonth(month, -1)}" ${month <= bounds.earliest ? 'disabled' : ''}>← Earlier month</button><button type="button" data-action="money-month" data-month="${shiftMonth(month, 1)}" ${month >= bounds.latest ? 'disabled' : ''}>Later month →</button></nav>
     <div class="cqd-money-paper">
-      <header class="cqd-money-head"><h1>Give · Save · Spend Tracker</h1><strong>${esc(monthName(month))}</strong></header>
+      <header class="cqd-money-head"><h1>${old ? 'Give · Save · Spend Tracker' : 'Save · Spend Tracker'}</h1><strong>${esc(monthName(month))}</strong></header>
       <section class="cqd-money-goal"><h2>My Savings Goal</h2><div class="cqd-money-goal-fields">${f('goalFor')}${f('goalCostCents')}${f('goalSavedCents')}</div></section>
-      <div class="cqd-money-jars"><div class="give"><strong>1. Give · Da</strong><small>(10% — first, always)</small></div><div class="save"><strong>2. Save · Ahorra</strong><small>(20% toward my goal)</small></div><div class="spend"><strong>3. Spend · Gasta</strong><small>(70% — mine to use)</small></div></div>
+      <div class="cqd-money-jars${old ? '' : ' is-two'}">${old ? '<div class="give"><strong>1. Give · Da</strong><small>(10% — first, always)</small></div>' : ''}<div class="save"><strong>${old ? '2' : '1'}. Save · Ahorra</strong><small>(${old ? 20 : MONEY_SPLIT_2027.save}% toward my goal)</small></div><div class="spend"><strong>${old ? '3' : '2'}. Spend · Gasta</strong><small>(${old ? '70' : MONEY_SPLIT_2027.spend}%${old ? ' — ' : ', '}mine to use)</small></div></div>
       <section class="cqd-money-weeks" aria-label="Weekly money">${monthMondays(month).map((monday, index) => {
     const saved = chores.math[monday];
     const canEdit = weekMathEditable(chores, monday, todayIso);
     const future = monday > todayIso;
     const dates = weekDates(monday);
     return `<div class="cqd-money-week" data-money-week="${monday}"><div class="cqd-money-week-name"><strong>Week ${index + 1}</strong><small>${esc(date(dates[0]))} – ${esc(date(dates[6]))}</small></div>
-      ${future ? '<p>Not yet.</p>' : `<div class="cqd-money-week-fields">${weekFields.map(([key, label]) => canEdit
-    ? `<label><span>${label}</span><span class="cqd-money-control"><span aria-hidden="true">$</span><input type="text" inputmode="decimal" data-money-week-field="${key}" value="${esc(amount(saved?.[key]))}"></span></label>`
-    : `<div><strong>${label}</strong><span>${shown(saved?.[key])}</span></div>`).join('')}</div>`}</div>`;
+      ${future ? '<p>Not yet.</p>' : `<div class="cqd-money-week-fields${old ? '' : ' is-two'}">${weekFields.filter(([key]) => old || key !== 'giveCents').map(([key, label]) => canEdit
+    ? `<label><span>${!old && key === 'spendCents' ? `Spend ${MONEY_SPLIT_2027.spend}%` : !old && key === 'saveCents' ? `Save ${MONEY_SPLIT_2027.save}%` : label}</span><span class="cqd-money-control"><span aria-hidden="true">$</span><input type="text" inputmode="decimal" data-money-week-field="${key}" value="${esc(amount(saved?.[key]))}"></span></label>`
+    : `<div><strong>${!old && key === 'spendCents' ? `Spend ${MONEY_SPLIT_2027.spend}%` : !old && key === 'saveCents' ? `Save ${MONEY_SPLIT_2027.save}%` : label}</strong><span>${shown(saved?.[key])}</span></div>`).join('')}</div>`}</div>`;
   }).join('')}</section>
       <section class="cqd-money-review"><h2>${esc(monthWord(month))} Money Review · Revisión Mensual</h2><div class="cqd-money-review-grid"><div><h3>Coming INTO this month<small>Al empezar el mes</small></h3>${f('savingsFromLastCents')}${f('spendingFromLastCents')}</div><div><h3>LEAVING this month<small>Al terminar el mes</small></h3>${f('savingsNowCents')}${f('spendingNowCents')}</div></div></section>
       <section class="cqd-money-month-goal">${f('savingForMonth')}${f('earningGoalCents')}</section>
-      <section class="cqd-money-totals" aria-label="Monthly totals">${['totalEarnedCents', 'totalGivenCents', 'totalSavedCents', 'totalSpentCents'].map(f).join('')}</section>
+      <section class="cqd-money-totals${old ? '' : ' is-two'}" aria-label="Monthly totals">${['totalEarnedCents', ...(old ? ['totalGivenCents'] : []), 'totalSavedCents', 'totalSpentCents'].map(f).join('')}</section>
       ${editable || weekCanSave ? '<button type="button" class="cqd-button cqd-primary cqd-money-save" data-action="money-save">Save my page</button>' : ''}
       ${editable ? '' : `<p class="cqd-money-locked">${weekCanSave ? 'The month boxes are locked after payday. You can still finish an open week.' : 'Locked after payday.'}</p>`}
       <p class="cqd-chore-feedback" data-money-status role="status"></p>

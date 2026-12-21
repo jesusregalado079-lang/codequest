@@ -7,6 +7,7 @@
 import { DAILY_WORK } from '../cq/daily-work/content.js';
 import { currentWeek, weekdayKey } from '../cq/daily-work/schedule.js';
 import { paydaySummaryHtml } from '../payday/summary.js';
+import { moneyPlanReminderDismissed } from './store.js';
 import { canPayExactly, choiceLabel, coinCounts, coinSummary, coinTotal, displayValue, money, storedDay, storedItem } from '../cq/daily-work/daily-work-ui.js';
 import { checkParentPin, hasParentPin, parentUnlocked, recentPinResets, setParentPin } from './pin.js';
 import { dayStatus } from './calendar.js';
@@ -305,5 +306,7 @@ export function renderParent(store, state, todayIso, now = Date.now(), content =
   const stale = !Number.isFinite(lastFile) || now - lastFile > 7 * 86400000;
   const nudge = stale && answerCount(store.dailyWork) > 0
     ? `<p class="cqd-pin-notice" role="status" data-backup-nudge>${Number.isFinite(lastFile) ? `The last backup file was saved ${esc(new Date(lastFile).toLocaleDateString())}.` : 'No backup file has been saved from this iPad yet.'} Save one now: the Backup section is at the bottom of this page.</p>` : '';
-  return `${switchHtml}${nudge}${state.view === 'chores' ? `${parentNotices(store, now)}${renderChoresParent(store, state, todayIso)}` : checkWorkHtml(store, state, todayIso, content, now)}${backup}`;
+  const moneyReminder = todayIso >= '2027-01-01' && !moneyPlanReminderDismissed(store)
+    ? `<section class="cqd-parent cqd-money-reminder"><h2>Talk with him about his new money plan</h2><p>From this year, he no longer gives 10% of his pay. This is a good time to talk with him about why giving matters and help him plan his own Save and Spend. He does not have to give.</p><button type="button" class="cqd-button" data-action="daily-parent-money-plan-dismiss">We talked, hide this</button></section>` : '';
+  return `${moneyReminder}${switchHtml}${nudge}${state.view === 'chores' ? `${parentNotices(store, now)}${renderChoresParent(store, state, todayIso)}` : checkWorkHtml(store, state, todayIso, content, now)}${backup}`;
 }

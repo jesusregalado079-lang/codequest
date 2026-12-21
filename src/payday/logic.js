@@ -66,9 +66,11 @@ export function parseEarned(text) {
 
 // The three jars, in whole-number cents. Give = 10% and Save = 20%, each rounded to the nearest cent with a
 // half cent rounding UP; Spend is whatever is left, so the three always add up to E exactly.
-export function jarAmounts(earned) {
-  const give = Math.floor((earned + 5) / 10);
-  const save = Math.floor((2 * earned + 5) / 10);
+// Change only the Save number if the 2027 plan changes: Spend is always the rest, so the two never disagree.
+export const MONEY_SPLIT_2027 = Object.freeze({ save: 20, get spend() { return 100 - this.save; } });
+export function jarAmounts(earned, dateIso) {
+  const give = dateIso >= '2027-01-01' ? 0 : Math.floor((earned + 5) / 10);
+  const save = Math.floor((earned * (dateIso >= '2027-01-01' ? MONEY_SPLIT_2027.save : 20) + 50) / 100);
   return { give, save, spend: earned - give - save };
 }
 export const JARS = Object.freeze([
@@ -76,6 +78,7 @@ export const JARS = Object.freeze([
   { id: 'save', name: 'Save', percent: 20 },
   { id: 'spend', name: 'Spend', percent: 70 },
 ]);
+export const jarsFor = (dateIso) => dateIso >= '2027-01-01' ? JARS.slice(1).map((jar) => ({ ...jar, percent: MONEY_SPLIT_2027[jar.id] })) : JARS;
 
 // Step 2: does what he was handed add up to what he earned? Only ever reports the DIFFERENCE, never a piece.
 export function matchCheck(earned, pieces) {
@@ -201,8 +204,23 @@ export const pickExample = (earned) => WORKED_EXAMPLES.find((example) => example
 
 // Runs an example through the rules and returns the lines to show, in plain words, with every number computed
 // (not typed): the can-I-make-it test, each break, each jar, the hand after each, and the Spend sum.
-export function workedExampleLines(example) {
-  const jars = jarAmounts(example.earned);
+export function workedExampleLines(example, dateIso) {
+  const jars = jarAmounts(example.earned, dateIso);
+  const two = jarsFor(dateIso).length === 2;
+  if (two) {
+    let hand = cleanPieces(example.handed);
+    const lines = [`Earned ${formatMoney(example.earned)}. Handed: ${describePieces(hand)}. Save ${formatMoney(jars.save)} and Spend ${formatMoney(jars.spend)}.`];
+    if (!canMake(hand, jars.save)) {
+      const replacement = { quarter: 3, dime: 2, nickel: 1 };
+      hand = applyBreak(hand, 'b1', replacement);
+      lines.push(`Break 1 $1 bill into ${describePieces(replacement)}. Your hand is still ${formatMoney(example.earned)}.`);
+    }
+    const selection = findSelection(hand, jars.save);
+    if (!selection) throw new Error('payday: example cannot make Save');
+    hand = takeFromHand(hand, selection);
+    lines.push(`Build Save: ${describePieces(selection)} = ${formatMoney(jars.save)}. What is left is ${formatMoney(piecesTotal(hand))} for Spend.`);
+    return lines;
+  }
   const lines = [`Earned ${formatMoney(example.earned)}. Handed: ${describePieces(example.handed)} (${formatMoney(piecesTotal(example.handed))}). The jars are Give ${formatMoney(jars.give)}, Save ${formatMoney(jars.save)} and Spend ${formatMoney(jars.spend)}.`];
   let hand = cleanPieces(example.handed);
   let step = 1;
@@ -233,7 +251,8 @@ export function workedExampleLines(example) {
 }
 
 // The Step 4 version of an example: add the three jars.
-export function addJarsExampleLine(example) {
-  const j = jarAmounts(example.earned);
+export function addJarsExampleLine(example, dateIso) {
+  const j = jarAmounts(example.earned, dateIso);
+  if (jarsFor(dateIso).length === 2) return `Earned ${formatMoney(example.earned)}. Save ${formatMoney(j.save)} + Spend ${formatMoney(j.spend)} = ${formatMoney(example.earned)}.`;
   return `Earned ${formatMoney(example.earned)}. The jars are Give ${formatMoney(j.give)}, Save ${formatMoney(j.save)} and Spend ${formatMoney(j.spend)}. Add them one at a time: ${formatMoney(j.give)} + ${formatMoney(j.save)} = ${formatMoney(j.give + j.save)}, then ${formatMoney(j.give + j.save)} + ${formatMoney(j.spend)} = ${formatMoney(example.earned)}.`;
 }

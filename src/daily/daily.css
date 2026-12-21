@@ -1729,3 +1729,11 @@ button.pd-stack:active { transform: translateY(2px); box-shadow: 0 1px 0 #dfe3dc
 .cqd-box-total { max-width: 520px; }
 .cqd-box-total .cqd-box-input { max-width: 180px; }
 @media (max-width: 420px) { .cqd-box-grid { gap: 4px; } .cqd-box-header, .cqd-box-cell { padding: 4px; } .cqd-box-input { font-size: 16px; padding: 2px; } }
+
+/* The 2027 money plan uses two jars without reserving a blank Give column. */
+.cqd-money-jars.is-two, .cqd-chore-parent-split.is-two { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.cqd-money-week-fields.is-two, .cqd-money-totals.is-two { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.cqd-chore-parent-split.is-two div:first-child { background:#e7f8ef; color:#00694a; }
+.cqd-chore-parent-split.is-two div:nth-child(2) { background:#edf2ff; color:#2459dc; }
+@media (max-width:700px) { .cqd-money-week-fields.is-two, .cqd-money-totals.is-two { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.cqd-money-reminder .cqd-button { min-height:44px; }

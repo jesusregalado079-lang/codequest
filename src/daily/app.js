@@ -2,7 +2,7 @@ import { CONTENT_LEVEL } from '../cq/daily-work/state.js';
 import { DAILY_WORK } from '../cq/daily-work/content.js';
 import { currentWeek } from '../cq/daily-work/schedule.js';
 import { itemMeta, storedDay } from '../cq/daily-work/daily-work-ui.js';
-import { MAX_SCRATCH_CHARS, blockFillFor, celebrationSeen, choresOf, commit, drawingFor, historyFor, load, markCelebrationSeen, refreshed, saveDrawing, savedContentLevel, scratchDrawingKey, setBlockFill, snapshotHistory, withChores, withTrack } from './store.js';
+import { MAX_SCRATCH_CHARS, blockFillFor, dismissMoneyPlanReminder, celebrationSeen, choresOf, commit, drawingFor, historyFor, load, markCelebrationSeen, refreshed, saveDrawing, savedContentLevel, scratchDrawingKey, setBlockFill, snapshotHistory, withChores, withTrack } from './store.js';
 import { addCustomJob, addEntry, addSavingsUse, confirmDay, confirmWeek, exportChores, importChores, monthKey, monthPageEditable, parseMoneyInput, payWeek, removeCustomJob, removeEntry, removeSavingsUse, reopenWeek, saveMonthPage, saveWeekMath, setEntryPrice, setEntryStatus, setJobActive, setJobPrice, setSavingsStatus, weekDates, weekMathEditable, weekMonday } from './chores.js';
 import { renderChores } from './chores-view.js';
 import { choreSheetBounds, renderChoreSheet } from './chores-sheet-view.js';
@@ -398,7 +398,7 @@ function setupScratch(panel, week, sheet) {
 
 function paydayCurrent() {
   const done = paydayDoneId && store.payday.sessions.find((session) => session.id === paydayDoneId);
-  return done || openSession(store.payday) || paydayDraft || (paydayDraft = newPayday(new Date().toISOString()));
+  return done || openSession(store.payday) || paydayDraft || (paydayDraft = newPayday(new Date().toISOString(), todayIso()));
 }
 
 const KID_CHORE_ERROR = 'That did not work. Ask a grown-up.';
@@ -410,7 +410,7 @@ function paydayAct(action) {
     if (openSession(store.payday)) {
       persist((s) => ({ ...s, payday: actOnOpen(s.payday, action, now) }));
     } else {
-      const next = paydayReduce(paydayDraft || newPayday(now), action, now);
+      const next = paydayReduce(paydayDraft || newPayday(now, todayIso()), action, now);
       if (next.earned !== null && next.screen !== 'earn') { persist((s) => ({ ...s, payday: addSession(s.payday, next) })); paydayDraft = null; } else paydayDraft = next;
     }
   } catch (error) {
@@ -448,13 +448,13 @@ function handlePayday(button, action) {
     case 'payday-jar-remove': return paydayAct({ type: 'jar-remove', id: piece });
     case 'payday-spend-add': return paydayAct({ type: 'spend-add', id: piece });
     case 'payday-spend-remove': return paydayAct({ type: 'spend-remove', id: piece });
-    case 'payday-new': paydayDraft = newPayday(new Date().toISOString()); paydayDoneId = null; paydayAsk = false; render(); return undefined;
+    case 'payday-new': paydayDraft = newPayday(new Date().toISOString(), todayIso()); paydayDoneId = null; paydayAsk = false; render(); return undefined;
     case 'payday-restart': paydayAsk = true; render(); return undefined;
     case 'payday-restart-no': paydayAsk = false; render(); return undefined;
     case 'payday-restart-yes':
       paydayAsk = false;
       persist((s) => ({ ...s, payday: abandonOpen(s.payday) }));
-      paydayDraft = newPayday(new Date().toISOString());
+      paydayDraft = newPayday(new Date().toISOString(), todayIso());
       render();
       return undefined;
     default: return undefined;
@@ -675,6 +675,7 @@ function onClick(event) {
     if (monthPageEditable(chores, month, current)) {
       for (const [key, , kind] of moneyMonthFields) {
         const raw = app.querySelector(`[data-money-month="${key}"]`)?.value;
+        if (raw === undefined && key === 'totalGivenCents' && month >= '2027-01') { monthValues[key] = chores.months?.[month]?.[key] ?? null; continue; }
         if (raw === undefined) return;
         if (kind === 'text') {
           monthValues[key] = raw;
@@ -699,6 +700,7 @@ function onClick(event) {
       let any = false;
       for (const key of ['totalCents', 'giveCents', 'saveCents', 'spendCents']) {
         const raw = row.querySelector(`[data-money-week-field="${key}"]`)?.value;
+        if (raw === undefined && key === 'giveCents' && monday >= '2027-01-01') { values[key] = chores.math?.[monday]?.[key] ?? null; continue; }
         if (raw === undefined) return;
         values[key] = raw.trim() === '' ? null : parseMoneyInput(raw);
         if (raw.trim()) any = true;
@@ -872,6 +874,7 @@ function onClick(event) {
   }
 
   if (action.indexOf('daily-parent-') === 0) {
+    if (action === 'daily-parent-money-plan-dismiss') { persist((s) => dismissMoneyPlanReminder(s, new Date().toISOString())); render(); return; }
     if (action === 'daily-parent-open') { detachDrawing(); parentSession += 1; parentState = createParentState(); parentState.open = true; route = { screen: 'parent', dayKey: null, sheetIndex: 0 }; render(); return; }
     if (action === 'daily-parent-exit') { parentSession += 1; parentState = createParentState(); route = { screen: 'calendar', dayKey: null, sheetIndex: 0 }; render(); return; }
     if (action === 'daily-parent-lock') { parentSession += 1; persist((s) => lockParent(s)); parentState = createParentState(); route = { screen: 'calendar', dayKey: null, sheetIndex: 0 }; render(); return; }

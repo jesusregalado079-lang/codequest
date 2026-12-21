@@ -170,7 +170,7 @@ export function renderCalendar(store, todayIso, viewedYear, viewedMonth, content
   const paydayButton = store.track === 'guided'
     ? `<button type="button" class="cqd-button cqd-payday-open" data-action="open-payday">
         <span class="cqd-payday-open-icon" aria-hidden="true"><span class="pd-bill" data-bill="5"><b>$5</b></span></span>
-        <span class="cqd-payday-open-copy">Payday Helper<small>Split your pay into Give, Save and Spend.</small></span>
+        <span class="cqd-payday-open-copy">Payday Helper<small>Split your pay into ${todayIso < '2027-01-01' ? 'Give, Save and Spend' : 'Save and Spend'}.</small></span>
         <span class="cqd-verse-open-arrow" aria-hidden="true">↗</span>
       </button>`
     : '';
@@ -200,7 +200,7 @@ export function renderCalendar(store, todayIso, viewedYear, viewedMonth, content
     ${choresButton}
     <button type="button" class="cqd-button cqd-payday-open" data-action="open-money">
       <span class="cqd-payday-open-icon cqd-chore-open-icon" aria-hidden="true">💰</span>
-      <span class="cqd-payday-open-copy">Give · Save · Spend<small>My money page for the month.</small></span>
+      <span class="cqd-payday-open-copy">${todayIso < '2027-01-01' ? 'Give · Save · Spend' : 'Save · Spend'}<small>My money page for the month.</small></span>
       <span class="cqd-verse-open-arrow" aria-hidden="true">↗</span>
     </button>
     <p class="cqd-month-help" id="cqd-month-help"><span class="cqd-live-key" aria-hidden="true"></span>Raised days open this week's work. Other days are a look back or ahead.</p>
