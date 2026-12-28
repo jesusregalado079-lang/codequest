@@ -17,6 +17,7 @@ export default defineConfig({
         pro: resolve(import.meta.dirname, 'pro.html'),
         expedited: resolve(import.meta.dirname, 'expedited.html'),
         daily: resolve(import.meta.dirname, 'daily.html'),
+        diag: resolve(import.meta.dirname, 'diag.html'),
       },
     },
   },

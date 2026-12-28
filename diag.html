@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex" />
+  <title>Storage report</title>
+  <style>
+    body { margin: 0; padding: 16px; font: 16px/1.4 -apple-system, system-ui, sans-serif; background: #f4ede0; color: #1c3d5a; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    p { margin: 0 0 12px; }
+    .bar { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+    button { min-height: 48px; padding: 0 20px; font-size: 17px; border-radius: 12px; border: 0; background: #1c3d5a; color: #fff; }
+    #status { min-height: 24px; font-weight: 600; }
+    pre { white-space: pre-wrap; word-break: break-word; font: 13px/1.45 ui-monospace, Menlo, monospace; background: #fff; border-radius: 12px; padding: 14px; margin: 0; }
+  </style>
+</head>
+<body>
+  <h1>Storage report</h1>
+  <p>For a grown-up. This page only reads what this browser has saved for this site. It changes nothing and sends nothing. Tap Share, or take a screenshot, and send it.</p>
+  <div class="bar"><button id="share" type="button">Share this report</button><button id="copy" type="button">Copy</button></div>
+  <div id="status" role="status"></div>
+  <pre id="report">Reading...</pre>
+  <script type="module" src="/src/daily/diag.js"></script>
+</body>
+</html>
