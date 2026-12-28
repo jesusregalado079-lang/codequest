@@ -7,6 +7,9 @@ import { weekVerse } from '../src/daily/sheet-view.js';
 // Overlap = same book and chapter with intersecting verse numbers, in any other week, for either boy.
 // The only exception on record is Week 19, when both boys had the Ten Commandments together.
 const SAME_WEEK_OK = new Set(['week-19']);
+// A declared repeat week gives the same boy the same verse as the week it repeats. Week 25 repeats Week 24 (Jesse,
+// 2026-12-27: the boys did not get to Week 24, so they have not had these verses yet).
+const REPEAT_OF = { 'week-25': 'week-24' };
 const REF = /((?:[1-3] )?[A-Z][a-z]+) (\d+):(\d+)(?:-(\d+))?/;
 
 const entries = [];
@@ -33,6 +36,7 @@ for (let i = 0; i < entries.length; i++) {
     if (a.book !== b.book || a.chapter !== b.chapter) continue;
     if (a.from > b.to || b.from > a.to) continue;
     const sameWeek = a.weekId === b.weekId;
+    if (a.track === b.track && a.citation === b.citation && (REPEAT_OF[a.weekId] === b.weekId || REPEAT_OF[b.weekId] === a.weekId)) continue;
     assert.ok(sameWeek && SAME_WEEK_OK.has(a.weekId) && a.citation === b.citation,
       `Verse repeat: ${a.track} ${a.weekId} "${a.citation}" overlaps ${b.track} ${b.weekId} "${b.citation}". Pick a verse neither boy has had (see docs/computer-quest/memory-verses.md).`);
   }

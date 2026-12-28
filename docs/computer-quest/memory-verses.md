@@ -20,3 +20,6 @@ One verse per boy per week (Weeks 11 and up; the daily page started at Week 11, 
 | Week 22 | Matthew 6:33 (7 blanks) | Isaiah 9:6 (9 blanks) |
 | Week 23 | Matthew 1:21 (7 blanks) | Isaiah 41:10 (8 blanks) |
 | Week 24 | Luke 2:14 (7 blanks) | John 1:14 (9 blanks) |
+| Week 25 | Luke 2:14 (7 blanks) | John 1:14 (9 blanks) |
+
+Week 25 is a deliberate repeat of Week 24 (Jesse, 2026-12-27: the boys did not get to Week 24), so it gives the same verses. The verse test allows exactly that pair.

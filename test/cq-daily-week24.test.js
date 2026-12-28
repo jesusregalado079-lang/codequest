@@ -20,7 +20,7 @@ const by = (track, day, subject) => DAILY_WORK[track].weeks['week-24'].days[day]
 const get = (track, day, subject, id) => by(track, day, subject).items.find((item) => item.id === id);
 const practice = (week) => days.flatMap((day) => week.days[day].sheets.filter((sheet) => ['math', 'word-problems'].includes(sheet.subject)).flatMap((sheet) => sheet.items.map((item) => ({ day, sheet, item }))));
 
-assert.equal(CONTENT_LEVEL, 24);
+assert.ok(CONTENT_LEVEL >= 24, 'Week 24 is still part of the content');
 for (const track of ['standard', 'guided']) {
   const week = DAILY_WORK[track].weeks['week-24'];
   assert.deepEqual([week.id, week.label, week.assignedWeekOf], ['week-24', 'Week 24', '2026-12-21']);

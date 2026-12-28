@@ -2851,9 +2851,15 @@ const guided24 = Week("week-24", "Week 24", week21Verse("___ to ___ in ___ ___, 
   friday: Day([bible24Friday()]),
 }, "2026-12-21");
 
+// Week 25, 2026-12-28: Jesse asked for a repeat of Week 24 because the boys did not get to it. Same questions,
+// same verses, but its own week id, so every answer and hand-in starts blank and Week 24's saved work stays put.
+const repeatWeek = (week, id, label, assignedWeekOf) => Week(id, label, week.weekItems, week.days, assignedWeekOf);
+const standard25 = repeatWeek(standard24, 'week-25', 'Week 25', '2026-12-28');
+const guided25 = repeatWeek(guided24, 'week-25', 'Week 25', '2026-12-28');
+
 export const DAILY_WORK = deepFreeze({
-  guided: { weeks: { 'week-11': guided, 'week-12': guided12, 'week-13': guided13, 'week-14': guided14, 'week-15': guided15, 'week-16': guided16, 'week-17': guided17, 'week-18': guided18, 'week-19': guided19, 'week-20': guided20, 'week-21': guided21, 'week-22': guided22, 'week-23': guided23, 'week-24': guided24 } },
-  standard: { weeks: { 'week-11': standard, 'week-12': standard12, 'week-13': standard13, 'week-14': standard14, 'week-15': standard15, 'week-16': standard16, 'week-17': standard17, 'week-18': standard18, 'week-19': standard19, 'week-20': standard20, 'week-21': standard21, 'week-22': standard22, 'week-23': standard23, 'week-24': standard24 } },
+  guided: { weeks: { 'week-11': guided, 'week-12': guided12, 'week-13': guided13, 'week-14': guided14, 'week-15': guided15, 'week-16': guided16, 'week-17': guided17, 'week-18': guided18, 'week-19': guided19, 'week-20': guided20, 'week-21': guided21, 'week-22': guided22, 'week-23': guided23, 'week-24': guided24, 'week-25': guided25 } },
+  standard: { weeks: { 'week-11': standard, 'week-12': standard12, 'week-13': standard13, 'week-14': standard14, 'week-15': standard15, 'week-16': standard16, 'week-17': standard17, 'week-18': standard18, 'week-19': standard19, 'week-20': standard20, 'week-21': standard21, 'week-22': standard22, 'week-23': standard23, 'week-24': standard24, 'week-25': standard25 } },
 });
 
 export function getWeek(track, weekId) {
