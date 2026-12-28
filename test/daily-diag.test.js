@@ -70,3 +70,53 @@ const base = { nowIso: '2026-12-27T20:00:00.000Z', timeZone: 'America/Los_Angele
 }
 
 console.log('Storage report page: describes real saved data, leaks no PIN or answers, survives damaged and missing storage');
+
+// Witness markers: an in-memory area stands in for each browser storage area.
+const { visitArea, visitWitnesses, witnessLines } = await import('../src/daily/witness.js');
+function memoryArea(initial = null) {
+  let record = initial; const log = [];
+  return { log, get record() { return record; }, read: async () => record, write: async (r) => { log.push(r); record = r; } };
+}
+{
+  const NOW1 = '2026-12-27T20:00:00.000Z', NOW2 = '2026-12-29T08:00:00.000Z', NOW3 = '2026-12-31T09:00:00.000Z';
+  const ls = memoryArea(), idb = memoryArea(), cache = memoryArea();
+  const areas = { localStorage: ls, indexedDb: idb, cache };
+  // First visit: nothing found, a marker is placed in each area.
+  let seen = await visitWitnesses(areas, NOW1, 'aaaaaaaaaaaa');
+  assert.deepEqual(['localStorage', 'indexedDb', 'cache'].map((n) => seen[n].found), [false, false, false]);
+  assert.deepEqual(ls.record, { id: 'aaaaaaaaaaaa', plantedAt: NOW1, lastSeenAt: NOW1, visits: 1 });
+  assert.match(witnessLines(seen).join('\n'), /none of the three existed before this visit/);
+  // Second visit: found, first-placed date kept, last-seen and visit count move.
+  seen = await visitWitnesses(areas, NOW2, 'bbbbbbbbbbbb');
+  assert.equal(seen.cache.found, true); assert.equal(seen.cache.plantedAt, NOW1); assert.equal(seen.cache.visits, 1);
+  assert.deepEqual(ls.record, { id: 'aaaaaaaaaaaa', plantedAt: NOW1, lastSeenAt: NOW2, visits: 2 });
+  assert.match(witnessLines(seen).join('\n'), /all three survived/);
+  // localStorage alone is lost: the other two still know the history, and localStorage is NOT refilled from them.
+  const lost = memoryArea();
+  seen = await visitWitnesses({ localStorage: lost, indexedDb: idb, cache }, NOW3, 'cccccccccccc');
+  assert.equal(seen.localStorage.found, false); assert.equal(seen.indexedDb.found, true);
+  assert.equal(lost.record.plantedAt, NOW3, 'a lost area starts its own date, never a copy of another area');
+  assert.equal(lost.record.id, 'cccccccccccc');
+  const partial = witnessLines(seen).join('\n');
+  assert.match(partial, /localStorage: NONE FOUND/); assert.match(partial, /only IndexedDB and Cache Storage survived/);
+}
+// A broken area never throws and says why; an unavailable one is reported, the rest still run.
+{
+  const broken = { read: async () => { throw new Error('SecurityError'); }, write: async () => { throw new Error('QuotaExceeded'); } };
+  const r = await visitArea(broken, '2026-12-27T20:00:00.000Z', 'x');
+  assert.equal(r.found, false); assert.equal(r.wrote, false); assert.match(r.error, /could not read: SecurityError; could not write: QuotaExceeded/);
+  const junk = await visitArea(memoryArea({ plantedAt: 'not a date' }), '2026-12-27T20:00:00.000Z', 'y');
+  assert.equal(junk.found, false, 'a damaged marker counts as none');
+  const hang = { read: () => new Promise(() => {}), write: async () => {} };
+  const started = Date.now(); const timed = await visitArea(hang, '2026-12-27T20:00:00.000Z', 'z');
+  assert.match(timed.error, /did not answer/); assert.ok(Date.now() - started < 6000);
+  const out = await visitWitnesses({ localStorage: memoryArea(), indexedDb: null, cache: null }, '2026-12-27T20:00:00.000Z', 'q');
+  assert.equal(out.indexedDb.error, 'not available in this browser');
+}
+// The report shows the markers, and still holds no PIN or answers.
+{
+  const witness = await visitWitnesses({ localStorage: memoryArea(), indexedDb: memoryArea(), cache: memoryArea() }, '2026-12-27T20:00:00.000Z', 'w');
+  const report = buildReport({ ...base, localStorage: fakeStorage(new Map()), witness });
+  assert.match(report, /MARKERS THIS PAGE LEAVES[\s\S]*localStorage: NONE FOUND \(placed just now\)/);
+}
+console.log('Witness markers: placed once per area, never copied between areas, partial loss visible, broken areas never throw');

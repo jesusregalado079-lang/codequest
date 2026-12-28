@@ -1,6 +1,7 @@
 // Page glue for diag.html: gathers facts from the browser, builds the text report, shows it, and offers Share and
 // Copy. Read only: the single write is one temporary test note that is removed again straight away.
 import { buildReport } from './diag-report.js';
+import { visitWitnesses, localStorageArea, indexedDbArea, cacheArea } from './witness.js';
 
 const PROBE = '__codequest_diag_probe__';
 const pathOf = (url) => { try { return new URL(url).pathname; } catch { return String(url); } };
@@ -28,6 +29,16 @@ async function gather() {
       input.writeTest = back === mark ? { ok: true } : { ok: false, error: 'wrote a note but read back something different' };
     } catch (error) { input.writeTest = { ok: false, error: String(error && error.message) }; }
   } else input.writeTest = { ok: false, error: input.localStorageError || 'no localStorage' };
+  // Markers first: they are read before anything else here writes, because what they show is the evidence.
+  try {
+    const bytes = new Uint8Array(6); (window.crypto || {}).getRandomValues ? window.crypto.getRandomValues(bytes) : bytes.forEach((_, n) => { bytes[n] = Math.floor(Math.random() * 256); });
+    const id = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+    input.witness = await visitWitnesses({
+      localStorage: input.localStorage ? localStorageArea(input.localStorage) : null,
+      indexedDb: typeof indexedDB !== 'undefined' ? indexedDbArea(indexedDB) : null,
+      cache: window.caches ? cacheArea(window.caches, location.href) : null,
+    }, new Date().toISOString(), id);
+  } catch { /* the report still shows everything else */ }
   try { input.sessionKeyCount = window.sessionStorage.length; } catch { input.sessionKeyCount = 'unavailable'; }
   try {
     if (navigator.storage && navigator.storage.estimate) input.estimate = await navigator.storage.estimate();

@@ -4,6 +4,7 @@
 // IndexedDB) is older than the page data. It never changes saved data, never shows answer text or the PIN, and
 // sends nothing anywhere. Deliberately independent of store.js and the normalizer, so it still works when those
 // are the thing that is broken.
+import { witnessLines } from './witness.js';
 
 const text = (value, max = 80) => String(value ?? '').replace(/\s+/g, ' ').slice(0, max);
 const isStamp = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value) && !Number.isNaN(Date.parse(value));
@@ -101,7 +102,7 @@ const DAILY = ['codequest-daily-v1', 'codequest-daily-backup-v1', 'codequest-dai
 export function buildReport(input) {
   const i = input || {};
   const out = [];
-  out.push('CODEQUEST STORAGE REPORT (read only, nothing changed, nothing sent)');
+  out.push('CODEQUEST STORAGE REPORT (reads the saved work, changes none of it, sends nothing)');
   out.push(`made: ${text(i.nowIso, 40)} | time zone: ${text(i.timeZone, 40)} | local time: ${text(i.localTime, 60)}`);
   out.push(`page: ${text(i.href, 120)}`);
   out.push(`opened as: ${i.standalone ? 'HOME SCREEN APP' : 'normal browser tab (or private tab, see below)'}`);
@@ -153,8 +154,11 @@ export function buildReport(input) {
     });
   } else out.push('  cached files: none');
   out.push('');
+  out.push(...witnessLines(i.witness));
+  out.push('');
   out.push('HOW TO READ THIS');
   out.push('  THIS STORAGE WAS FIRST CREATED = the day this browser started this iPad\'s saved work. If it is AFTER the work vanished, the browser started over.');
-  out.push('  Cache dates older than that day mean the browser did not wipe everything, only the saved work.');
+  out.push('  Markers still FOUND while the saved work is gone mean the browser did not remove everything; markers all NONE FOUND mean it did.');
+  out.push('  Cached files older than that day also mean only the saved work was lost (they exist only if the game pages were ever opened here).');
   return out.join('\n');
 }
